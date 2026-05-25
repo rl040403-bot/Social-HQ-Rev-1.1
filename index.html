@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SocialHQ — Social Media Command Center</title>
   <script>
-    try { if (localStorage.getItem("sb-access-token") || document.cookie.includes("sb-")) { /* will redirect via Supabase below if session valid */ } } catch(e) {}
+    try { if (localStorage.getItem("sb-access-token") || document.cookie.includes("sb-")) { /* session check via Supabase below */ } } catch(e) {}
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'DM Sans', -apple-system, sans-serif; background: linear-gradient(160deg, rgba(79,70,229,0.04) 0%, rgba(16,185,129,0.04) 50%, rgba(79,70,229,0.02) 100%), #F8FAFC; min-height: 100vh; color: #1E293B; -webkit-font-smoothing: antialiased; }
@@ -22,13 +22,14 @@
     .hero { padding: 40px 20px 80px; text-align: center; max-width: 800px; margin: 0 auto; }
     .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 99px; background: rgba(79,70,229,0.08); border: 1px solid rgba(79,70,229,0.2); margin-bottom: 24px; }
     .badge-text { font-size: 13px; font-weight: 600; color: #4F46E5; }
-    h1 { font-size: 56px; font-weight: 800; line-height: 1.1; margin-bottom: 20px; color: #0F172A; }
+    h1 { font-family: 'Playfair Display', Georgia, serif; font-size: 64px; font-weight: 700; line-height: 1.05; margin-bottom: 20px; color: #0F172A; letter-spacing: -0.01em; }
+    h1 .gradient-text { font-style: italic; font-weight: 500; }
     .gradient-text { background: linear-gradient(135deg, #4F46E5, #10B981); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
     .hero p { font-size: 18px; color: #64748B; line-height: 1.6; max-width: 500px; margin: 0 auto 36px; }
     .btn-cta { padding: 14px 32px; border-radius: 10px; border: none; background: linear-gradient(135deg, #4F46E5, #10B981); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 20px rgba(79,70,229,0.3); text-decoration: none; display: inline-block; font-family: inherit; }
     .hero-note { font-size: 13px; color: #94A3B8; margin-top: 12px; }
     .features { max-width: 1100px; margin: 0 auto; padding: 60px 20px; }
-    .features h2 { font-size: 32px; font-weight: 800; text-align: center; margin-bottom: 8px; color: #0F172A; }
+    .features h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 40px; font-weight: 700; text-align: center; margin-bottom: 8px; color: #0F172A; letter-spacing: -0.01em; }
     .features-sub { text-align: center; font-size: 14px; color: #64748B; margin-bottom: 40px; }
     .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     .feature { background: #fff; border: 1px solid rgba(100,116,139,0.12); border-radius: 16px; padding: 28px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
@@ -36,7 +37,7 @@
     .feature h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: #1E293B; }
     .feature p { font-size: 13px; color: #64748B; line-height: 1.6; }
     .pricing { max-width: 1100px; margin: 0 auto; padding: 40px 20px 80px; }
-    .pricing h2 { font-size: 32px; font-weight: 800; text-align: center; margin-bottom: 8px; color: #0F172A; }
+    .pricing h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 40px; font-weight: 700; text-align: center; margin-bottom: 8px; color: #0F172A; letter-spacing: -0.01em; }
     .pricing-sub { text-align: center; font-size: 14px; color: #64748B; margin-bottom: 40px; }
     .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
     .plan { background: #fff; border: 1px solid rgba(100,116,139,0.12); border-radius: 16px; padding: 28px; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
@@ -51,7 +52,7 @@
     .plan-feat { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; color: #475569; }
     .check { color: #10B981; font-weight: 700; }
     .footer { text-align: center; padding: 30px; border-top: 1px solid rgba(100,116,139,0.12); font-size: 12px; color: #94A3B8; }
-    @media (max-width: 768px) { h1 { font-size: 36px; } .features-grid, .pricing-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) { h1 { font-size: 42px; } .features h2, .pricing h2 { font-size: 30px; } .features-grid, .pricing-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -77,10 +78,10 @@
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1l1.5 4.5L13 7l-4.5 1.5L7 13l-1.5-4.5L1 7l4.5-1.5z" fill="#4F46E5"/></svg>
       <span class="badge-text">AI-Powered Social Media Command Center</span>
     </div>
-    <h1>One platform.<br /><span class="gradient-text">Zero friction.</span></h1>
-    <p>Create, schedule, publish, and analyze across 9+ channels. Capture leads. Close deals. All from one dashboard.</p>
+    <h1>Your entire social strategy<br /><span class="gradient-text">in one place.</span></h1>
+    <p>Plan campaigns, create content with AI, preview every channel, schedule everywhere, and measure what matters — all from a single command center. Start with a 1-week free trial, no credit card required.</p>
     <a href="demo.html?mode=signup" class="btn-cta">Start Free Trial — 7 Days Free</a>
-    <p class="hero-note">No credit card required · Cancel anytime</p>
+    <p class="hero-note">Cancel anytime · No setup fees</p>
   </section>
 
   <section class="features">
