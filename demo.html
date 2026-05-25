@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SocialHQ — Sign In</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', -apple-system, sans-serif; min-height: 100vh; background: linear-gradient(160deg, rgba(79,70,229,0.04) 0%, rgba(16,185,129,0.04) 50%, rgba(79,70,229,0.02) 100%), #F8FAFC; display: flex; align-items: center; justify-content: center; color: #1E293B; padding: 20px; -webkit-font-smoothing: antialiased; }
+    .card { background: #fff; border-radius: 20px; padding: 36px; width: 100%; max-width: 440px; border: 1px solid rgba(100,116,139,0.12); box-shadow: 0 8px 32px rgba(15,23,42,0.08); }
+    .header { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+    .logo-box { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #4F46E5, #10B981); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; }
+    h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; color: #0F172A; }
+    .subtitle { font-size: 13px; color: #64748B; margin-bottom: 24px; }
+    .error, .success { display: none; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+    .error { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); color: #B91C1C; }
+    .success { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); color: #047857; }
+    .field { margin-bottom: 14px; }
+    .field input, .field select { width: 100%; padding: 11px 14px; border-radius: 8px; border: 1px solid rgba(100,116,139,0.18); background: #fff; color: #1E293B; font-size: 13px; font-family: inherit; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    .field input::placeholder { color: #94A3B8; }
+    .field input:focus, .field select:focus { border-color: #4F46E5; box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .type-toggle { display: flex; gap: 10px; margin-bottom: 14px; }
+    .type-btn { flex: 1; padding: 10px 0; border-radius: 8px; border: 1px solid rgba(100,116,139,0.18); background: #fff; color: #475569; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .type-btn.active { background: rgba(79,70,229,0.06); border: 2px solid #4F46E5; color: #4F46E5; }
+    .submit { width: 100%; padding: 14px 0; border-radius: 10px; border: none; background: linear-gradient(135deg, #4F46E5, #10B981); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 4px; box-shadow: 0 4px 14px rgba(79,70,229,0.25); font-family: inherit; transition: transform 0.1s; }
+    .submit:hover:not(:disabled) { transform: translateY(-1px); }
+    .submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .toggle-link { text-align: center; margin-top: 20px; }
+    .toggle-link a { color: #4F46E5; font-size: 13px; text-decoration: none; cursor: pointer; font-weight: 500; }
+    .signup-only { display: none; }
+    body.signup .signup-only { display: block; }
+    body.signup .signup-only.row { display: grid; }
+    body.signup .signup-only.type-toggle { display: flex; }
+    .config-warn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); color: #B45309; padding: 12px; border-radius: 8px; font-size: 12px; margin-bottom: 16px; display: none; }
+    .config-warn code { background: rgba(245,158,11,0.15); padding: 1px 6px; border-radius: 4px; font-family: monospace; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="logo-box">S</div>
+      <span style="font-size:18px;font-weight:800;color:#0F172A;">SocialHQ</span>
+    </div>
+    <h2 id="title">Sign Up</h2>
+    <p class="subtitle" id="subtitle">Start your 7-day free trial</p>
+    <div class="config-warn" id="config-warn">⚠️ Supabase not configured. Edit <code>config.js</code> and add your keys.</div>
+    <div class="error" id="error"></div>
+    <div class="success" id="success"></div>
+
+    <form id="auth-form">
+      <div class="field signup-only"><input type="text" id="name" placeholder="Full Name *" /></div>
+      <div class="field signup-only"><input type="text" id="company" placeholder="Company / Business Name" /></div>
+      <div class="type-toggle signup-only">
+        <button type="button" class="type-btn active" data-type="business">🏢 Business</button>
+        <button type="button" class="type-btn" data-type="personal">👤 Personal</button>
+      </div>
+      <div class="field"><input type="email" id="email" placeholder="Email *" required /></div>
+      <div class="field"><input type="password" id="password" placeholder="Password * (min 6 chars)" required minlength="6" /></div>
+      <div class="signup-only">
+        <div class="field">
+          <select id="country">
+            <option value="">Country *</option>
+            <option>United States</option><option>Canada</option><option>United Kingdom</option><option>Australia</option>
+            <option>Germany</option><option>France</option><option>Spain</option><option>Brazil</option>
+            <option>Mexico</option><option>India</option><option>Japan</option><option>South Korea</option>
+            <option>China</option><option>Italy</option><option>Netherlands</option><option>Sweden</option>
+            <option>Switzerland</option><option>Singapore</option><option>UAE</option><option>South Africa</option>
+            <option>Nigeria</option><option>Colombia</option><option>Argentina</option><option>Philippines</option>
+            <option>Indonesia</option><option>Thailand</option><option>Vietnam</option><option>Poland</option>
+            <option>Turkey</option><option>Egypt</option><option>Saudi Arabia</option><option>Other</option>
+          </select>
+        </div>
+        <div class="row signup-only">
+          <input type="text" id="state" placeholder="State / Province" />
+          <input type="text" id="city" placeholder="City" />
+        </div>
+      </div>
+      <button type="submit" class="submit" id="submit-btn">Start Free Trial</button>
+    </form>
+    <div class="toggle-link">
+      <a id="toggle-mode">Already have an account? Log in →</a>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const cfg = window.SOCIALHQ_CONFIG || {};
+    const configured = cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes("PASTE");
+    if (!configured) document.getElementById("config-warn").style.display = "block";
+
+    const supabase = configured ? createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+
+    if (supabase) {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) { window.location.href = "app.html"; }
+    }
+
+    let mode = new URLSearchParams(window.location.search).get("mode") || "signup";
+    let accountType = "business";
+
+    function setMode(m) {
+      mode = m;
+      if (m === "signup") {
+        document.body.classList.add("signup");
+        document.getElementById("title").textContent = "Sign Up";
+        document.getElementById("subtitle").textContent = "Start your 7-day free trial";
+        document.getElementById("submit-btn").textContent = "Start Free Trial";
+        document.getElementById("toggle-mode").textContent = "Already have an account? Log in →";
+      } else {
+        document.body.classList.remove("signup");
+        document.getElementById("title").textContent = "Log In";
+        document.getElementById("subtitle").textContent = "Welcome back";
+        document.getElementById("submit-btn").textContent = "Log In";
+        document.getElementById("toggle-mode").textContent = "Don't have an account? Sign up free →";
+      }
+    }
+    setMode(mode);
+
+    document.getElementById("toggle-mode").addEventListener("click", () => setMode(mode === "signup" ? "login" : "signup"));
+
+    document.querySelectorAll(".type-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".type-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        accountType = b.dataset.type;
+      });
+    });
+
+    document.getElementById("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("error");
+      const okEl = document.getElementById("success");
+      const btn = document.getElementById("submit-btn");
+      errEl.style.display = "none";
+      okEl.style.display = "none";
+
+      if (!configured) {
+        errEl.textContent = "Add your Supabase keys to config.js first";
+        errEl.style.display = "block";
+        return;
+      }
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      btn.disabled = true;
+      btn.textContent = "Please wait...";
+
+      try {
+        if (mode === "signup") {
+          const name = document.getElementById("name").value.trim();
+          const country = document.getElementById("country").value;
+          if (!name || !country) throw new Error("Please fill in all required fields");
+
+          const { data, error } = await supabase.auth.signUp({
+            email, password,
+            options: {
+              data: {
+                name,
+                company: document.getElementById("company").value.trim(),
+                account_type: accountType,
+                country,
+                state_province: document.getElementById("state").value.trim(),
+                city: document.getElementById("city").value.trim()
+              }
+            }
+          });
+          if (error) throw error;
+
+          if (data.session) { window.location.href = "app.html"; }
+          else {
+            okEl.textContent = "✓ Check your email to confirm your account, then come back to log in.";
+            okEl.style.display = "block";
+            btn.textContent = "Sent — Check Your Email";
+          }
+        } else {
+          const { error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          window.location.href = "app.html";
+        }
+      } catch (err) {
+        errEl.textContent = err.message || "Something went wrong";
+        errEl.style.display = "block";
+        btn.disabled = false;
+        btn.textContent = mode === "signup" ? "Start Free Trial" : "Log In";
+      }
+    });
+  </script>
+</body>
+</html>

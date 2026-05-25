@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SocialHQ — Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+    #loading { display: flex; align-items: center; justify-content: center; height: 100vh; background: #0f172a; color: #fff; }
+    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-top-color: #4F46E5; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 16px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "react": "https://esm.sh/react@18.2.0",
+      "react/jsx-runtime": "https://esm.sh/react@18.2.0/jsx-runtime",
+      "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+      "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2"
+    }
+  }
+  </script>
+  <script src="config.js"></script>
+  <script type="module">
+    import { createClient } from "@supabase/supabase-js";
+    const cfg = window.SOCIALHQ_CONFIG || {};
+    if (cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes("PASTE")) {
+      window.__supabase = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    } else {
+      window.location.href = "website.html";
+    }
+  </script>
+</head>
+<body>
+  <div id="root"><div id="loading"><div class="spinner"></div>Loading SocialHQ...</div></div>
+  <script type="module">
+import { createRoot } from "react-dom/client";
+
+// Wait for Supabase to be ready
+await new Promise(r => {
+  if (window.__supabase) r();
+  else {
+    const check = setInterval(() => { if (window.__supabase) { clearInterval(check); r(); } }, 50);
+    setTimeout(() => { clearInterval(check); r(); }, 3000);
+  }
+});
+
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+import { useState, useEffect, useRef } from "react";
+const supabase = window.__supabase;
+const cfg = window.SOCIALHQ_CONFIG || {};
+const STRIPE_LINKS = cfg.STRIPE_LINKS || {};
+const LANGS = [
+  { code: "en", name: "English" },
+  { code: "es", name: "Espa\xF1ol" },
+  { code: "fr", name: "Fran\xE7ais" },
+  { code: "de", name: "Deutsch" },
+  { code: "pt", name: "Portugu\xEAs" },
+  { code: "zh", name: "\u4E2D\u6587" },
+  { code: "ja", name: "\u65E5\u672C\u8A9E" },
+  { code: "ko", name: "\uD55C\uAD6D\uC5B4" },
+  { code: "ar", name: "\u0627\u0644\u0639\u0631\u0628\u064A\u0629" },
+  { code: "hi", name: "\u0939\u093F\u0928\u094D\u0926\u0940" },
+  { code: "ru", name: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439" },
+  { code: "it", name: "Italiano" }
+];
+const T = {
+  en: { dashboard: "Dashboard", campaigns: "Campaigns", calendar: "Calendar", create: "Create", assets: "Assets", capture: "Capture", analytics: "Analytics", inbox: "Inbox", crm: "CRM", payments: "Payments", settings: "Settings", login: "Log In", signup: "Sign Up", startTrial: "Start Free Trial", email: "Email", password: "Password", name: "Full Name", company: "Company / Business Name", country: "Country", city: "City", stateP: "State / Province", accountType: "Account Type", personal: "Personal", business: "Business", trialExpired: "Your 7-day free trial has expired", upgradeCTA: "Upgrade to continue", daysLeft: "days left in trial", search: "Search...", save: "Save", cancel: "Cancel", delete: "Delete", edit: "Edit", addPost: "Add Post", newCampaign: "New Campaign", viewPosts: "View Posts", editCampaign: "Edit Campaign", publish: "Publish", schedule: "Schedule", saveDraft: "Save Draft" },
+  es: { dashboard: "Panel", campaigns: "Campa\xF1as", calendar: "Calendario", create: "Crear", assets: "Recursos", capture: "Captura", analytics: "Anal\xEDtica", inbox: "Bandeja", crm: "CRM", payments: "Pagos", settings: "Ajustes", login: "Iniciar Sesi\xF3n", signup: "Registrarse", startTrial: "Prueba Gratis", email: "Correo", password: "Contrase\xF1a", name: "Nombre Completo", company: "Empresa", country: "Pa\xEDs", city: "Ciudad", stateP: "Estado / Provincia", accountType: "Tipo de Cuenta", personal: "Personal", business: "Empresa", trialExpired: "Tu prueba de 7 d\xEDas ha expirado", upgradeCTA: "Actualiza para continuar", daysLeft: "d\xEDas de prueba", search: "Buscar...", save: "Guardar", cancel: "Cancelar", delete: "Eliminar", edit: "Editar", addPost: "Agregar", newCampaign: "Nueva Campa\xF1a", viewPosts: "Ver Posts", editCampaign: "Editar Campa\xF1a", publish: "Publicar", schedule: "Programar", saveDraft: "Guardar Borrador" },
+  fr: { dashboard: "Tableau de bord", campaigns: "Campagnes", calendar: "Calendrier", create: "Cr\xE9er", assets: "Ressources", capture: "Capture", analytics: "Analytique", inbox: "Bo\xEEte", crm: "CRM", payments: "Paiements", settings: "Param\xE8tres", login: "Connexion", signup: "S'inscrire", startTrial: "Essai Gratuit", email: "E-mail", password: "Mot de passe", name: "Nom Complet", company: "Entreprise", country: "Pays", city: "Ville", stateP: "\xC9tat / Province", accountType: "Type de Compte", personal: "Personnel", business: "Entreprise", trialExpired: "Votre essai de 7 jours a expir\xE9", upgradeCTA: "Mettez \xE0 niveau", daysLeft: "jours d'essai", search: "Rechercher...", save: "Enregistrer", cancel: "Annuler", delete: "Supprimer", edit: "Modifier", addPost: "Ajouter", newCampaign: "Nouvelle Campagne", viewPosts: "Voir Posts", editCampaign: "Modifier Campagne", publish: "Publier", schedule: "Planifier", saveDraft: "Enregistrer" }
+};
+const t = (lang, key) => T[lang]?.[key] || T.en[key] || key;
+const CHANNELS = [
+  { id: "instagram", name: "Instagram", color: "#E1306C", icon: "\u25CE" },
+  { id: "facebook", name: "Facebook", color: "#1877F2", icon: "f" },
+  { id: "linkedin", name: "LinkedIn", color: "#0A66C2", icon: "in" },
+  { id: "tiktok", name: "TikTok", color: "#00F2EA", icon: "\u266A" },
+  { id: "x", name: "X", color: "#9CA3AF", icon: "\u{1D54F}" },
+  { id: "threads", name: "Threads", color: "#333333", icon: "@" },
+  { id: "pinterest", name: "Pinterest", color: "#E60023", icon: "P" },
+  { id: "youtube", name: "YT Shorts", color: "#FF0000", icon: "\u25B6" },
+  { id: "google", name: "Google Biz", color: "#4285F4", icon: "G" }
+];
+const STATUS_COLORS = { draft: "#6B7280", review: "#F59E0B", approved: "#10B981", scheduled: "#4F46E5", published: "#3B82F6" };
+const COUNTRIES = ["United States", "Canada", "United Kingdom", "Australia", "Germany", "France", "Spain", "Brazil", "Mexico", "India", "Japan", "South Korea", "China", "Italy", "Netherlands", "Sweden", "Switzerland", "Singapore", "UAE", "South Africa", "Nigeria", "Colombia", "Argentina", "Philippines", "Indonesia", "Thailand", "Vietnam", "Poland", "Turkey", "Egypt", "Saudi Arabia", "Other"];
+const PLANS = [
+  { id: "starter", name: "Starter", price: 49, interval: "mo", features: ["3 social channels", "50 posts/month", "Basic analytics", "1 capture page", "Email support"] },
+  { id: "pro", name: "Pro", price: 149, interval: "mo", popular: true, features: ["9 social channels", "Unlimited posts", "Advanced analytics", "5 capture pages", "CRM + Inbox", "AI content assist", "Priority support"] },
+  { id: "business", name: "Business", price: 349, interval: "mo", features: ["Everything in Pro", "Unlimited capture pages", "Team collaboration (5)", "Custom integrations", "Payment links", "Dedicated manager"] }
+];
+const I = {
+  Dash: () => /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: [
+    /* @__PURE__ */ jsx("rect", { x: "1", y: "1", width: "7", height: "7", rx: "1.5", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("rect", { x: "10", y: "1", width: "7", height: "4", rx: "1.5", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("rect", { x: "1", y: "10", width: "7", height: "7", rx: "1.5", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("rect", { x: "10", y: "7", width: "7", height: "10", rx: "1.5", stroke: "currentColor", strokeWidth: "1.5" })
+  ] }),
+  Camp: () => /* @__PURE__ */ jsx("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: /* @__PURE__ */ jsx("path", { d: "M3 9h2l2-4 3 8 2-4h3", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) }),
+  Cal: () => /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: [
+    /* @__PURE__ */ jsx("rect", { x: "2", y: "3", width: "14", height: "13", rx: "2", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("path", { d: "M2 7h14M6 1v4M12 1v4", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })
+  ] }),
+  Plus: () => /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: [
+    /* @__PURE__ */ jsx("circle", { cx: "9", cy: "9", r: "7", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("path", { d: "M9 6v6M6 9h6", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })
+  ] }),
+  Img: () => /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: [
+    /* @__PURE__ */ jsx("rect", { x: "2", y: "2", width: "14", height: "14", rx: "2", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("circle", { cx: "7", cy: "7", r: "2", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("path", { d: "M2 13l4-4 3 3 2-2 5 5", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" })
+  ] }),
+  Chart: () => /* @__PURE__ */ jsx("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: /* @__PURE__ */ jsx("path", { d: "M3 15V9M7 15V6M11 15V3M15 15V7", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round" }) }),
+  Mail: () => /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: [
+    /* @__PURE__ */ jsx("rect", { x: "2", y: "3", width: "14", height: "12", rx: "2", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("path", { d: "M2 6l7 5 7-5", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" })
+  ] }),
+  Cap: () => /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: [
+    /* @__PURE__ */ jsx("rect", { x: "2", y: "2", width: "14", height: "14", rx: "2", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("path", { d: "M6 9h6M9 6v6", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })
+  ] }),
+  Gear: () => /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: [
+    /* @__PURE__ */ jsx("circle", { cx: "9", cy: "9", r: "3", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("path", { d: "M9 1v2M9 15v2M1 9h2M15 9h2M3.3 3.3l1.4 1.4M13.3 13.3l1.4 1.4M3.3 14.7l1.4-1.4M13.3 4.7l1.4-1.4", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })
+  ] }),
+  CRM: () => /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: [
+    /* @__PURE__ */ jsx("circle", { cx: "7", cy: "5", r: "3", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("path", { d: "M1 15c0-3 2.5-5 6-5s6 2 6 5", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }),
+    /* @__PURE__ */ jsx("path", { d: "M13 4l2 2 2-2", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }),
+    /* @__PURE__ */ jsx("path", { d: "M15 6v3", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })
+  ] }),
+  Pay: () => /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: [
+    /* @__PURE__ */ jsx("rect", { x: "1", y: "4", width: "16", height: "11", rx: "2", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("path", { d: "M1 8h16", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ jsx("path", { d: "M5 12h3M12 12h2", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })
+  ] }),
+  Star: () => /* @__PURE__ */ jsx("svg", { width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", children: /* @__PURE__ */ jsx("path", { d: "M7 1l1.5 4.5L13 7l-4.5 1.5L7 13l-1.5-4.5L1 7l4.5-1.5z", fill: "currentColor" }) }),
+  Bell: () => /* @__PURE__ */ jsx("svg", { width: "18", height: "18", viewBox: "0 0 18 18", fill: "none", children: /* @__PURE__ */ jsx("path", { d: "M13 7a4 4 0 10-8 0c0 4-2 5-2 5h12s-2-1-2-5M10.5 15a1.5 1.5 0 01-3 0", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) })
+};
+const inp = { boxSizing: "border-box", width: "100%", padding: "10px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "rgba(0,0,0,0.02)", color: "var(--text-1)", fontSize: 13, fontFamily: "inherit", outline: "none" };
+const card = { background: "var(--card)", borderRadius: 14, padding: 20, border: "1px solid var(--border)", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" };
+const btn1 = { padding: "10px 20px", borderRadius: 8, border: "none", background: "linear-gradient(135deg, #4F46E5, #10B981)", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" };
+const btn2 = { padding: "8px 16px", borderRadius: 8, background: "rgba(0,0,0,0.04)", border: "1px solid var(--border)", color: "var(--text-2)", fontSize: 12, fontWeight: 600, cursor: "pointer" };
+function ChDot({ id, size = 20 }) {
+  const ch = CHANNELS.find((c) => c.id === id);
+  if (!ch)
+    return null;
+  return /* @__PURE__ */ jsx("span", { title: ch.name, style: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: size, height: size, borderRadius: "50%", background: ch.color + "22", color: ch.color, fontSize: size * 0.5, fontWeight: 700, lineHeight: 1, flexShrink: 0, border: `1px solid ${ch.color}44` }, children: ch.icon });
+}
+function Badge({ status }) {
+  const c = STATUS_COLORS[status] || "#6B7280";
+  return /* @__PURE__ */ jsx("span", { style: { display: "inline-block", padding: "2px 10px", borderRadius: 99, fontSize: 11, fontWeight: 600, textTransform: "uppercase", background: c + "18", color: c, border: `1px solid ${c}33` }, children: status });
+}
+function Bar({ value, color = "#4F46E5", height = 4 }) {
+  return /* @__PURE__ */ jsx("div", { style: { width: "100%", height, borderRadius: 99, background: "rgba(0,0,0,0.06)" }, children: /* @__PURE__ */ jsx("div", { style: { width: `${Math.min(value, 100)}%`, height: "100%", borderRadius: 99, background: color, transition: "width 0.8s ease" } }) });
+}
+function Stat({ label, value, accent }) {
+  return /* @__PURE__ */ jsxs("div", { style: card, children: [
+    /* @__PURE__ */ jsx("div", { style: { fontSize: 11, color: "var(--text-3)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }, children: label }),
+    /* @__PURE__ */ jsx("div", { style: { fontSize: 28, fontWeight: 700, color: accent, lineHeight: 1 }, children: value })
+  ] });
+}
+function Filters({ opts, active, set }) {
+  return /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: opts.map((f) => /* @__PURE__ */ jsx("button", { onClick: () => set(f), style: { padding: "6px 14px", borderRadius: 6, border: "1px solid var(--border)", background: active === f ? "rgba(79,70,229,0.12)" : "transparent", color: active === f ? "#4F46E5" : "var(--text-3)", fontSize: 12, fontWeight: 600, cursor: "pointer" }, children: f }, f)) });
+}
+function Modal({ title, onClose, children }) {
+  return /* @__PURE__ */ jsx("div", { style: { position: "fixed", inset: 0, zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.4)", backdropFilter: "blur(4px)" }, children: /* @__PURE__ */ jsxs("div", { style: { background: "#fff", borderRadius: 16, padding: 28, width: "90%", maxWidth: 560, maxHeight: "85vh", overflow: "auto", boxShadow: "0 24px 48px rgba(0,0,0,0.15)" }, children: [
+    /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }, children: [
+      /* @__PURE__ */ jsx("h3", { style: { fontSize: 18, fontWeight: 700 }, children: title }),
+      /* @__PURE__ */ jsx("button", { onClick: onClose, style: { background: "none", border: "none", fontSize: 20, color: "var(--text-3)", cursor: "pointer" }, children: "\u2715" })
+    ] }),
+    children
+  ] }) });
+}
+function AuthScreen({ onAuth, lang, setLang }) {
+  const [mode, setMode] = useState("landing");
+  const [form, setForm] = useState({ name: "", email: "", password: "", company: "", country: "", city: "", stateP: "", accountType: "business" });
+  const [error, setError] = useState("");
+  const l = (k) => t(lang, k);
+  if (mode === "landing") {
+    return /* @__PURE__ */ jsxs("div", { style: { minHeight: "100vh", background: "linear-gradient(160deg, #0f172a 0%, #1e293b 50%, #0f172a 100%)", display: "flex", flexDirection: "column", fontFamily: "'DM Sans', -apple-system, sans-serif" }, children: [
+      /* @__PURE__ */ jsx("link", { href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap", rel: "stylesheet" }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 40px" }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10 }, children: [
+          /* @__PURE__ */ jsx("div", { style: { width: 36, height: 36, borderRadius: 10, background: "linear-gradient(135deg, #4F46E5, #10B981)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 800, color: "#fff" }, children: "S" }),
+          /* @__PURE__ */ jsx("span", { style: { fontSize: 18, fontWeight: 800, color: "#fff" }, children: "SocialHQ" })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 16 }, children: [
+          /* @__PURE__ */ jsx("select", { value: lang, onChange: (e) => setLang(e.target.value), style: { background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 6, color: "#fff", padding: "6px 10px", fontSize: 12 }, children: LANGS.map((l2) => /* @__PURE__ */ jsx("option", { value: l2.code, style: { background: "#1e293b" }, children: l2.name }, l2.code)) }),
+          /* @__PURE__ */ jsx("button", { onClick: () => setMode("login"), style: { padding: "8px 20px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.2)", background: "transparent", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }, children: l("login") }),
+          /* @__PURE__ */ jsx("button", { onClick: () => setMode("signup"), style: { padding: "8px 20px", borderRadius: 8, border: "none", background: "linear-gradient(135deg, #4F46E5, #10B981)", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }, children: l("startTrial") })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 20px" }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 16px", borderRadius: 99, background: "rgba(79,70,229,0.15)", border: "1px solid rgba(79,70,229,0.3)", marginBottom: 24 }, children: [
+          /* @__PURE__ */ jsx(I.Star, {}),
+          /* @__PURE__ */ jsx("span", { style: { fontSize: 13, fontWeight: 600, color: "#818CF8" }, children: "AI-Powered Social Media Command Center" })
+        ] }),
+        /* @__PURE__ */ jsxs("h1", { style: { fontSize: 56, fontWeight: 800, color: "#fff", lineHeight: 1.1, maxWidth: 700, marginBottom: 20 }, children: [
+          "One platform.",
+          /* @__PURE__ */ jsx("br", {}),
+          /* @__PURE__ */ jsx("span", { style: { background: "linear-gradient(135deg, #4F46E5, #10B981)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }, children: "Zero friction." })
+        ] }),
+        /* @__PURE__ */ jsx("p", { style: { fontSize: 18, color: "#94A3B8", lineHeight: 1.6, maxWidth: 500, marginBottom: 36 }, children: "Create, schedule, publish, and analyze across 9+ channels. Capture leads. Close deals. All from one dashboard." }),
+        /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: 12 }, children: /* @__PURE__ */ jsxs("button", { onClick: () => setMode("signup"), style: { padding: "14px 32px", borderRadius: 10, border: "none", background: "linear-gradient(135deg, #4F46E5, #10B981)", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 20px rgba(79,70,229,0.4)" }, children: [
+          l("startTrial"),
+          " \u2014 7 Days Free"
+        ] }) }),
+        /* @__PURE__ */ jsx("p", { style: { fontSize: 13, color: "#64748B", marginTop: 12 }, children: "No credit card required \xB7 Cancel anytime" }),
+        /* @__PURE__ */ jsxs("div", { id: "pricing", style: { marginTop: 80, width: "100%", maxWidth: 900 }, children: [
+          /* @__PURE__ */ jsx("h2", { style: { fontSize: 28, fontWeight: 800, color: "#fff", marginBottom: 8 }, children: "Simple Pricing" }),
+          /* @__PURE__ */ jsx("p", { style: { fontSize: 14, color: "#94A3B8", marginBottom: 32 }, children: "Start free, upgrade when you're ready" }),
+          /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }, children: PLANS.map((p) => /* @__PURE__ */ jsxs("div", { style: { background: p.popular ? "linear-gradient(135deg, rgba(79,70,229,0.15), rgba(16,185,129,0.1))" : "rgba(255,255,255,0.03)", borderRadius: 16, padding: 28, border: p.popular ? "1px solid rgba(79,70,229,0.4)" : "1px solid rgba(255,255,255,0.08)", position: "relative" }, children: [
+            p.popular && /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: -10, right: 20, padding: "3px 12px", borderRadius: 99, background: "linear-gradient(135deg, #4F46E5, #10B981)", fontSize: 11, fontWeight: 700, color: "#fff" }, children: "Most Popular" }),
+            /* @__PURE__ */ jsx("div", { style: { fontSize: 16, fontWeight: 700, color: "#fff", marginBottom: 8 }, children: p.name }),
+            /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: 4, marginBottom: 20 }, children: [
+              /* @__PURE__ */ jsxs("span", { style: { fontSize: 36, fontWeight: 800, color: "#fff" }, children: [
+                "$",
+                p.price
+              ] }),
+              /* @__PURE__ */ jsxs("span", { style: { fontSize: 14, color: "#64748B" }, children: [
+                "/",
+                p.interval
+              ] })
+            ] }),
+            /* @__PURE__ */ jsx("button", { onClick: () => setMode("signup"), style: { width: "100%", padding: "12px 0", borderRadius: 8, border: "none", background: p.popular ? "linear-gradient(135deg, #4F46E5, #10B981)" : "rgba(255,255,255,0.1)", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", marginBottom: 20 }, children: l("startTrial") }),
+            p.features.map((f, i) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }, children: [
+              /* @__PURE__ */ jsx("span", { style: { color: "#10B981", fontSize: 14 }, children: "\u2713" }),
+              /* @__PURE__ */ jsx("span", { style: { fontSize: 13, color: "#CBD5E1" }, children: f })
+            ] }, i))
+          ] }, p.id)) })
+        ] })
+      ] })
+    ] });
+  }
+  const handleSubmit = () => {
+    setError("");
+    if (!form.email || !form.password) {
+      setError("Email and password are required");
+      return;
+    }
+    if (mode === "signup" && (!form.name || !form.country)) {
+      setError("Please fill in all required fields");
+      return;
+    }
+    const user = { ...form, trialStart: Date.now(), plan: "trial" };
+    onAuth(user);
+  };
+  return /* @__PURE__ */ jsxs("div", { style: { minHeight: "100vh", background: "linear-gradient(160deg, #0f172a 0%, #1e293b 50%, #0f172a 100%)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'DM Sans', -apple-system, sans-serif" }, children: [
+    /* @__PURE__ */ jsx("link", { href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap", rel: "stylesheet" }),
+    /* @__PURE__ */ jsxs("div", { style: { background: "rgba(255,255,255,0.04)", borderRadius: 20, padding: 36, width: 420, border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 24px 48px rgba(0,0,0,0.3)" }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 28 }, children: [
+        /* @__PURE__ */ jsx("div", { style: { width: 36, height: 36, borderRadius: 10, background: "linear-gradient(135deg, #4F46E5, #10B981)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 800, color: "#fff" }, children: "S" }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: 18, fontWeight: 800, color: "#fff" }, children: "SocialHQ" })
+      ] }),
+      /* @__PURE__ */ jsx("h2", { style: { fontSize: 22, fontWeight: 800, color: "#fff", marginBottom: 6 }, children: mode === "login" ? l("login") : l("signup") }),
+      /* @__PURE__ */ jsx("p", { style: { fontSize: 13, color: "#94A3B8", marginBottom: 24 }, children: mode === "login" ? "Welcome back" : "Start your 7-day free trial" }),
+      error && /* @__PURE__ */ jsx("div", { style: { padding: "10px 14px", borderRadius: 8, background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)", color: "#FCA5A5", fontSize: 13, marginBottom: 16 }, children: error }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+        mode === "signup" && /* @__PURE__ */ jsxs(Fragment, { children: [
+          /* @__PURE__ */ jsx("input", { value: form.name, onChange: (e) => setForm({ ...form, name: e.target.value }), placeholder: l("name") + " *", style: { ...inp, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "#fff" } }),
+          /* @__PURE__ */ jsx("input", { value: form.company, onChange: (e) => setForm({ ...form, company: e.target.value }), placeholder: l("company"), style: { ...inp, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "#fff" } }),
+          /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: 10 }, children: ["business", "personal"].map((at) => /* @__PURE__ */ jsx("button", { onClick: () => setForm({ ...form, accountType: at }), style: { flex: 1, padding: "10px 0", borderRadius: 8, border: form.accountType === at ? "2px solid #4F46E5" : "1px solid rgba(255,255,255,0.12)", background: form.accountType === at ? "rgba(79,70,229,0.15)" : "rgba(255,255,255,0.04)", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }, children: at === "business" ? "\u{1F3E2} " + l("business") : "\u{1F464} " + l("personal") }, at)) })
+        ] }),
+        /* @__PURE__ */ jsx("input", { value: form.email, onChange: (e) => setForm({ ...form, email: e.target.value }), placeholder: l("email") + " *", type: "email", style: { ...inp, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "#fff" } }),
+        /* @__PURE__ */ jsx("input", { value: form.password, onChange: (e) => setForm({ ...form, password: e.target.value }), placeholder: l("password") + " *", type: "password", style: { ...inp, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "#fff" } }),
+        mode === "signup" && /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }, children: [
+          /* @__PURE__ */ jsxs("select", { value: form.country, onChange: (e) => setForm({ ...form, country: e.target.value }), style: { ...inp, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: form.country ? "#fff" : "#94A3B8" }, children: [
+            /* @__PURE__ */ jsxs("option", { value: "", style: { background: "#1e293b" }, children: [
+              l("country"),
+              " *"
+            ] }),
+            COUNTRIES.map((c) => /* @__PURE__ */ jsx("option", { value: c, style: { background: "#1e293b" }, children: c }, c))
+          ] }),
+          /* @__PURE__ */ jsx("input", { value: form.stateP, onChange: (e) => setForm({ ...form, stateP: e.target.value }), placeholder: l("stateP"), style: { ...inp, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "#fff" } }),
+          /* @__PURE__ */ jsx("input", { value: form.city, onChange: (e) => setForm({ ...form, city: e.target.value }), placeholder: l("city"), style: { ...inp, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "#fff" } })
+        ] }),
+        /* @__PURE__ */ jsx("button", { onClick: handleSubmit, style: { ...btn1, width: "100%", padding: "14px 0", fontSize: 15, fontWeight: 700, marginTop: 4, boxShadow: "0 4px 14px rgba(79,70,229,0.3)" }, children: mode === "login" ? l("login") : l("startTrial") })
+      ] }),
+      /* @__PURE__ */ jsx("div", { style: { textAlign: "center", marginTop: 20 }, children: /* @__PURE__ */ jsx("button", { onClick: () => setMode(mode === "login" ? "signup" : "login"), style: { background: "none", border: "none", color: "#818CF8", fontSize: 13, cursor: "pointer" }, children: mode === "login" ? "Don't have an account? Sign up free \u2192" : "Already have an account? Log in \u2192" }) })
+    ] })
+  ] });
+}
+function TrialBanner({ user, onUpgrade, lang }) {
+  const daysUsed = Math.floor((Date.now() - user.trialStart) / (1e3 * 60 * 60 * 24));
+  const daysLeft = Math.max(0, 7 - daysUsed);
+  const expired = daysLeft === 0;
+  if (user.plan !== "trial")
+    return null;
+  return /* @__PURE__ */ jsxs("div", { style: { padding: "10px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", background: expired ? "rgba(239,68,68,0.08)" : "linear-gradient(90deg, rgba(79,70,229,0.08), rgba(16,185,129,0.08))", borderBottom: "1px solid var(--border)" }, children: [
+    /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10 }, children: [
+      /* @__PURE__ */ jsx("div", { style: { width: 8, height: 8, borderRadius: "50%", background: expired ? "#EF4444" : "#10B981", animation: expired ? "none" : "pulse 2s infinite" } }),
+      /* @__PURE__ */ jsx("span", { style: { fontSize: 13, fontWeight: 600, color: expired ? "#EF4444" : "var(--text-1)" }, children: expired ? t(lang, "trialExpired") : `${daysLeft} ${t(lang, "daysLeft")}` })
+    ] }),
+    /* @__PURE__ */ jsx("button", { onClick: onUpgrade, style: { ...btn1, padding: "6px 16px", fontSize: 12 }, children: expired ? t(lang, "upgradeCTA") : "Upgrade Now" })
+  ] });
+}
+function PricingModal({ onClose, onSelect }) {
+  const [processing, setProcessing] = useState(null);
+  const handleBuy = (planId) => {
+    setProcessing(planId);
+    setTimeout(() => {
+      onSelect(planId);
+    }, 1500);
+  };
+  return /* @__PURE__ */ jsx(Modal, { title: "Choose Your Plan", onClose, children: /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: PLANS.map((p) => /* @__PURE__ */ jsxs("div", { style: { padding: 20, borderRadius: 12, border: p.popular ? "2px solid #4F46E5" : "1px solid var(--border)", background: p.popular ? "rgba(79,70,229,0.04)" : "transparent", position: "relative" }, children: [
+    p.popular && /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: -10, right: 16, padding: "2px 10px", borderRadius: 99, background: "linear-gradient(135deg, #4F46E5, #10B981)", fontSize: 10, fontWeight: 700, color: "#fff" }, children: "Popular" }),
+    /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
+      /* @__PURE__ */ jsxs("div", { children: [
+        /* @__PURE__ */ jsx("div", { style: { fontSize: 16, fontWeight: 700, marginBottom: 4 }, children: p.name }),
+        /* @__PURE__ */ jsxs("div", { style: { fontSize: 24, fontWeight: 800, color: "#4F46E5" }, children: [
+          "$",
+          p.price,
+          /* @__PURE__ */ jsxs("span", { style: { fontSize: 13, fontWeight: 500, color: "var(--text-3)" }, children: [
+            "/",
+            p.interval
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsx("button", { onClick: () => handleBuy(p.id), disabled: processing === p.id, style: { ...btn1, padding: "10px 24px", opacity: processing && processing !== p.id ? 0.5 : 1 }, children: processing === p.id ? "Processing..." : "Subscribe" })
+    ] })
+  ] }, p.id)) }) });
+}
+function CampaignsView({ campaigns, setCampaigns, user, posts, setPosts, go, lang }) {
+  const [sel, setSel] = useState(null);
+  const [filter, setFilter] = useState("All");
+  const [editing, setEditing] = useState(null);
+  const [addingPost, setAddingPost] = useState(null);
+  const [viewingPosts, setViewingPosts] = useState(null);
+  const l = (k) => t(lang, k);
+  const filtered = filter === "All" ? campaigns : campaigns.filter((c) => c.status.toLowerCase() === filter.toLowerCase());
+  const saveCampaign = async (camp) => {
+    if (!supabase)
+      return;
+    const payload = {
+      user_id: user.id,
+      name: camp.name,
+      goal: camp.goal,
+      pillar: camp.pillar,
+      owner: camp.owner,
+      due_date: camp.due || null,
+      status: camp.status,
+      channels: camp.channels,
+      channel_urls: camp.channelUrls || {},
+      progress: camp.progress || 0
+    };
+    if (camp.id && typeof camp.id === "string" && camp.id.includes("-")) {
+      await supabase.from("campaigns").update(payload).eq("id", camp.id);
+      setCampaigns((prev) => prev.map((c) => c.id === camp.id ? camp : c));
+    } else {
+      const { data } = await supabase.from("campaigns").insert(payload).select().single();
+      if (data)
+        setCampaigns((prev) => [...prev, { ...camp, id: data.id, progress: 0, posts: 0, scheduled: 0 }]);
+    }
+    setEditing(null);
+  };
+  const saveNewPost = async (post) => {
+    if (!supabase)
+      return;
+    const camp = campaigns.find((c) => c.id === addingPost);
+    const payload = {
+      user_id: user.id,
+      campaign_id: camp?.id || null,
+      title: post.title,
+      caption: post.caption || "",
+      channels: post.channels || [],
+      channel_urls: post.channelUrls || {},
+      status: "draft"
+    };
+    const { data } = await supabase.from("posts").insert(payload).select().single();
+    if (data)
+      setPosts((prev) => [...prev, { ...post, id: data.id, status: "draft" }]);
+    setAddingPost(null);
+  };
+  if (editing) {
+    const isNew = editing === "new";
+    const [form, setForm] = useState(isNew ? { name: "", goal: "", pillar: "Promotional", owner: user.name, due: "", status: "draft", channels: [], channelUrls: {} } : { ...editing, channelUrls: editing.channelUrls || {} });
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12 }, children: [
+        /* @__PURE__ */ jsx("button", { onClick: () => setEditing(null), style: btn2, children: "\u2190 Back" }),
+        /* @__PURE__ */ jsx("h2", { style: { fontSize: 18, fontWeight: 700 }, children: isNew ? l("newCampaign") : l("editCampaign") })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "1fr 340px", gap: 16 }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+          /* @__PURE__ */ jsxs("div", { style: card, children: [
+            /* @__PURE__ */ jsx("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 16 }, children: "Campaign Details" }),
+            /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+              /* @__PURE__ */ jsxs("div", { children: [
+                /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "Campaign Name *" }),
+                /* @__PURE__ */ jsx("input", { value: form.name, onChange: (e) => setForm({ ...form, name: e.target.value }), placeholder: "e.g. Summer Sale 2026", style: inp })
+              ] }),
+              /* @__PURE__ */ jsxs("div", { children: [
+                /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "Goal *" }),
+                /* @__PURE__ */ jsx("textarea", { value: form.goal, onChange: (e) => setForm({ ...form, goal: e.target.value }), placeholder: "What should this campaign achieve?", style: { ...inp, minHeight: 70, resize: "vertical" } })
+              ] }),
+              /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }, children: [
+                /* @__PURE__ */ jsxs("div", { children: [
+                  /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "Content Pillar" }),
+                  /* @__PURE__ */ jsx("select", { value: form.pillar, onChange: (e) => setForm({ ...form, pillar: e.target.value }), style: inp, children: ["Promotional", "Thought Leadership", "Product", "Testimonials", "Culture", "Educational"].map((p) => /* @__PURE__ */ jsx("option", { children: p }, p)) })
+                ] }),
+                /* @__PURE__ */ jsxs("div", { children: [
+                  /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "Owner" }),
+                  /* @__PURE__ */ jsx("input", { value: form.owner, onChange: (e) => setForm({ ...form, owner: e.target.value }), placeholder: user.name, style: inp })
+                ] })
+              ] }),
+              /* @__PURE__ */ jsxs("div", { children: [
+                /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "Due Date" }),
+                /* @__PURE__ */ jsx("input", { type: "date", value: form.due, onChange: (e) => setForm({ ...form, due: e.target.value }), style: inp })
+              ] }),
+              /* @__PURE__ */ jsxs("div", { children: [
+                /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "Status" }),
+                /* @__PURE__ */ jsx("select", { value: form.status, onChange: (e) => setForm({ ...form, status: e.target.value }), style: inp, children: ["draft", "planning", "active", "completed"].map((s) => /* @__PURE__ */ jsx("option", { children: s }, s)) })
+              ] })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { style: card, children: [
+            /* @__PURE__ */ jsx("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 14 }, children: "Target Channels & URLs" }),
+            /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: CHANNELS.map((ch) => {
+              const on = form.channels.includes(ch.id);
+              return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10 }, children: [
+                /* @__PURE__ */ jsxs("button", { onClick: () => setForm({ ...form, channels: on ? form.channels.filter((c) => c !== ch.id) : [...form.channels, ch.id] }), style: { display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 8, background: on ? ch.color + "18" : "rgba(0,0,0,0.02)", border: on ? `2px solid ${ch.color}55` : "1px solid var(--border)", color: on ? ch.color : "var(--text-3)", fontSize: 12, fontWeight: 600, cursor: "pointer", flexShrink: 0, width: 130 }, children: [
+                  /* @__PURE__ */ jsx("span", { style: { fontSize: 14 }, children: ch.icon }),
+                  " ",
+                  ch.name,
+                  " ",
+                  on && "\u2713"
+                ] }),
+                on && /* @__PURE__ */ jsx("input", { value: form.channelUrls[ch.id] || "", onChange: (e) => setForm({ ...form, channelUrls: { ...form.channelUrls, [ch.id]: e.target.value } }), placeholder: `https://${ch.name.toLowerCase()}.com/yourhandle`, style: { ...inp, flex: 1 } })
+              ] }, ch.id);
+            }) })
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+          /* @__PURE__ */ jsxs("div", { style: card, children: [
+            /* @__PURE__ */ jsx("div", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-3)", textTransform: "uppercase", marginBottom: 14 }, children: "Preview" }),
+            /* @__PURE__ */ jsxs("div", { style: { padding: 16, borderRadius: 12, border: "1px solid var(--border)", background: "#F8FAFC" }, children: [
+              /* @__PURE__ */ jsx("div", { style: { fontSize: 15, fontWeight: 700, marginBottom: 4 }, children: form.name || "Campaign Name" }),
+              /* @__PURE__ */ jsxs("div", { style: { fontSize: 11, color: "var(--text-3)", marginBottom: 8 }, children: [
+                form.pillar,
+                " \xB7 ",
+                form.owner || user.name
+              ] }),
+              /* @__PURE__ */ jsx("div", { style: { fontSize: 12, color: form.goal ? "var(--text-2)" : "var(--text-3)", marginBottom: 12, fontStyle: form.goal ? "normal" : "italic" }, children: form.goal || "Campaign goal..." }),
+              form.channels.length > 0 && /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: 4, marginBottom: 12 }, children: form.channels.map((c) => /* @__PURE__ */ jsx(ChDot, { id: c, size: 22 }, c)) }),
+              /* @__PURE__ */ jsx(Badge, { status: form.status })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsx("button", { onClick: () => saveCampaign(form), disabled: !form.name, style: { ...btn1, width: "100%", padding: "14px 0", opacity: form.name ? 1 : 0.5 }, children: isNew ? "Create Campaign" : "Save Changes" }),
+          /* @__PURE__ */ jsx("button", { onClick: () => setEditing(null), style: { ...btn2, width: "100%" }, children: l("cancel") })
+        ] })
+      ] })
+    ] });
+  }
+  if (addingPost) {
+    const camp = campaigns.find((c) => c.id === addingPost);
+    const [pf, setPf] = useState({ title: "", day: 25, time: "10:00 AM", channels: camp?.channels || [], campaign: camp?.name || "" });
+    return /* @__PURE__ */ jsx(Modal, { title: `${l("addPost")} \u2014 ${camp?.name}`, onClose: () => setAddingPost(null), children: /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+      /* @__PURE__ */ jsx("input", { value: pf.title, onChange: (e) => setPf({ ...pf, title: e.target.value }), placeholder: "Post title", style: inp }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }, children: [
+        /* @__PURE__ */ jsx("input", { type: "number", value: pf.day, onChange: (e) => setPf({ ...pf, day: parseInt(e.target.value) || 1 }), min: 1, max: 31, style: inp }),
+        /* @__PURE__ */ jsx("input", { value: pf.time, onChange: (e) => setPf({ ...pf, time: e.target.value }), placeholder: "10:00 AM", style: inp })
+      ] }),
+      /* @__PURE__ */ jsx("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 }, children: CHANNELS.map((ch) => {
+        const on = pf.channels.includes(ch.id);
+        return /* @__PURE__ */ jsxs("button", { onClick: () => setPf({ ...pf, channels: on ? pf.channels.filter((c) => c !== ch.id) : [...pf.channels, ch.id] }), style: { padding: "6px 12px", borderRadius: 8, background: on ? ch.color + "18" : "rgba(0,0,0,0.02)", border: on ? `2px solid ${ch.color}55` : "1px solid var(--border)", color: on ? ch.color : "var(--text-3)", fontSize: 12, fontWeight: 600, cursor: "pointer" }, children: [
+          ch.icon,
+          " ",
+          ch.name
+        ] }, ch.id);
+      }) }),
+      /* @__PURE__ */ jsx("button", { onClick: () => saveNewPost(pf), disabled: !pf.title, style: { ...btn1, opacity: pf.title ? 1 : 0.5 }, children: l("addPost") })
+    ] }) });
+  }
+  if (viewingPosts) {
+    const camp = campaigns.find((c) => c.id === viewingPosts);
+    const campPosts = posts.filter((p) => p.campaign === camp?.name);
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12 }, children: [
+        /* @__PURE__ */ jsx("button", { onClick: () => setViewingPosts(null), style: btn2, children: "\u2190 Back" }),
+        /* @__PURE__ */ jsxs("h2", { style: { fontSize: 18, fontWeight: 700 }, children: [
+          "Posts \u2014 ",
+          camp?.name
+        ] })
+      ] }),
+      campPosts.length === 0 ? /* @__PURE__ */ jsxs("div", { style: { ...card, textAlign: "center", padding: 40, color: "var(--text-3)" }, children: [
+        "No posts yet. ",
+        /* @__PURE__ */ jsx("button", { onClick: () => {
+          setViewingPosts(null);
+          setAddingPost(camp.id);
+        }, style: { color: "#4F46E5", background: "none", border: "none", fontWeight: 600, cursor: "pointer" }, children: "Add one \u2192" })
+      ] }) : campPosts.map((p) => /* @__PURE__ */ jsxs("div", { style: { ...card, display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 14, fontWeight: 600, marginBottom: 4 }, children: p.title }),
+          /* @__PURE__ */ jsxs("div", { style: { fontSize: 12, color: "var(--text-3)" }, children: [
+            "Day ",
+            p.day,
+            " \xB7 ",
+            p.time
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
+          p.channels?.map((c) => /* @__PURE__ */ jsx(ChDot, { id: c, size: 20 }, c)),
+          /* @__PURE__ */ jsx(Badge, { status: p.status })
+        ] })
+      ] }, p.id))
+    ] });
+  }
+  return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+    /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
+      /* @__PURE__ */ jsxs("div", { children: [
+        /* @__PURE__ */ jsx("h2", { style: { fontSize: 18, fontWeight: 700 }, children: l("campaigns") }),
+        /* @__PURE__ */ jsxs("p", { style: { fontSize: 12, color: "var(--text-3)", marginTop: 4 }, children: [
+          campaigns.length,
+          " campaigns"
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxs("button", { onClick: () => setEditing("new"), style: { ...btn1, display: "flex", alignItems: "center", gap: 6 }, children: [
+        /* @__PURE__ */ jsx("span", { children: "+" }),
+        " ",
+        l("newCampaign")
+      ] })
+    ] }),
+    /* @__PURE__ */ jsx(Filters, { opts: ["All", "Active", "Planning", "Draft"], active: filter, set: setFilter }),
+    /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }, children: filtered.map((c) => /* @__PURE__ */ jsxs("div", { onClick: () => setSel(sel === c.id ? null : c.id), style: { ...card, cursor: "pointer", border: sel === c.id ? "1px solid #4F46E5" : "1px solid var(--border)" }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", marginBottom: 12 }, children: [
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("h3", { style: { fontSize: 15, fontWeight: 700, marginBottom: 4 }, children: c.name }),
+          /* @__PURE__ */ jsxs("span", { style: { fontSize: 11, color: "var(--text-3)" }, children: [
+            c.pillar,
+            " \xB7 ",
+            c.owner
+          ] })
+        ] }),
+        /* @__PURE__ */ jsx(Badge, { status: c.status === "active" ? "approved" : c.status === "planning" ? "review" : "draft" })
+      ] }),
+      /* @__PURE__ */ jsx("div", { style: { fontSize: 12, color: "var(--text-2)", marginBottom: 14 }, children: c.goal }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", marginBottom: 10 }, children: [
+        /* @__PURE__ */ jsxs("span", { style: { fontSize: 11, color: "var(--text-3)" }, children: [
+          c.scheduled,
+          "/",
+          c.posts,
+          " posts"
+        ] }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: 11, color: "var(--text-3)" }, children: c.due || "No date" })
+      ] }),
+      c.channels?.length > 0 && /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: 4, marginBottom: 10 }, children: c.channels.map((ch) => /* @__PURE__ */ jsx(ChDot, { id: ch, size: 20 }, ch)) }),
+      /* @__PURE__ */ jsx(Bar, { value: c.progress, color: "#4F46E5" }),
+      sel === c.id && /* @__PURE__ */ jsxs("div", { style: { marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--border)", display: "flex", gap: 8 }, children: [
+        /* @__PURE__ */ jsx("button", { onClick: (e) => {
+          e.stopPropagation();
+          setViewingPosts(c.id);
+        }, style: { flex: 1, padding: "8px 0", borderRadius: 6, background: "rgba(79,70,229,0.12)", color: "#4F46E5", border: "1px solid rgba(79,70,229,0.25)", fontSize: 12, fontWeight: 600, cursor: "pointer" }, children: l("viewPosts") }),
+        /* @__PURE__ */ jsx("button", { onClick: (e) => {
+          e.stopPropagation();
+          setEditing(c);
+        }, style: { flex: 1, ...btn2 }, children: l("editCampaign") }),
+        /* @__PURE__ */ jsx("button", { onClick: (e) => {
+          e.stopPropagation();
+          setAddingPost(c.id);
+        }, style: { flex: 1, padding: "8px 0", borderRadius: 6, background: "rgba(16,185,129,0.12)", color: "#10B981", border: "1px solid rgba(16,185,129,0.25)", fontSize: 12, fontWeight: 600, cursor: "pointer" }, children: l("addPost") })
+      ] })
+    ] }, c.id)) })
+  ] });
+}
+function CalendarView({ posts, campaigns, lang }) {
+  const days = Array.from({ length: 31 }, (_, i) => i + 1);
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const [sel, setSel] = useState(null);
+  const allPosts = posts;
+  return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+    /* @__PURE__ */ jsxs("h2", { style: { fontSize: 18, fontWeight: 700 }, children: [
+      t(lang, "calendar"),
+      " \u2014 March 2026"
+    ] }),
+    /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 1 }, children: dayNames.map((d) => /* @__PURE__ */ jsx("div", { style: { textAlign: "center", fontSize: 11, fontWeight: 600, color: "var(--text-3)", padding: "6px 0", textTransform: "uppercase" }, children: d }, d)) }),
+    /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 1 }, children: [
+      Array.from({ length: 6 }).map((_, i) => /* @__PURE__ */ jsx("div", { style: { minHeight: 100, background: "rgba(0,0,0,0.02)", borderRadius: 8 } }, `e${i}`)),
+      days.map((day) => {
+        const dayPosts = allPosts.filter((p) => p.day === day);
+        const isToday = day === 25;
+        return /* @__PURE__ */ jsxs("div", { onClick: () => setSel(sel === day ? null : day), style: { minHeight: 100, padding: 8, borderRadius: 8, background: isToday ? "rgba(79,70,229,0.06)" : "rgba(0,0,0,0.02)", border: isToday ? "1px solid rgba(79,70,229,0.3)" : sel === day ? "1px solid #4F46E5" : "1px solid transparent", cursor: "pointer" }, children: [
+          /* @__PURE__ */ jsxs("div", { style: { fontSize: 12, fontWeight: isToday ? 700 : 500, color: isToday ? "#4F46E5" : "var(--text-3)", marginBottom: 6, display: "flex", alignItems: "center", gap: 4 }, children: [
+            day,
+            isToday && /* @__PURE__ */ jsx("span", { style: { fontSize: 9, background: "#4F46E5", color: "#fff", padding: "1px 6px", borderRadius: 99, fontWeight: 600 }, children: "TODAY" })
+          ] }),
+          dayPosts.map((p) => /* @__PURE__ */ jsx("div", { title: `${p.title} \u2014 ${p.time} \u2014 ${p.campaign}`, style: { padding: "4px 6px", borderRadius: 5, fontSize: 10, fontWeight: 600, background: STATUS_COLORS[p.status] + "15", color: STATUS_COLORS[p.status], borderLeft: `2px solid ${STATUS_COLORS[p.status]}`, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginBottom: 3 }, children: p.title }, p.id))
+        ] }, day);
+      })
+    ] }),
+    sel && /* @__PURE__ */ jsxs("div", { style: card, children: [
+      /* @__PURE__ */ jsxs("h3", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 }, children: [
+        "March ",
+        sel,
+        " \u2014 ",
+        allPosts.filter((p) => p.day === sel).length,
+        " posts"
+      ] }),
+      allPosts.filter((p) => p.day === sel).map((p) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid var(--border)" }, children: [
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 13, fontWeight: 600, marginBottom: 2 }, children: p.title }),
+          /* @__PURE__ */ jsxs("div", { style: { fontSize: 11, color: "var(--text-3)" }, children: [
+            p.campaign,
+            " \xB7 ",
+            p.time
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
+          p.channels?.map((c) => /* @__PURE__ */ jsx(ChDot, { id: c, size: 18 }, c)),
+          /* @__PURE__ */ jsx(Badge, { status: p.status })
+        ] })
+      ] }, p.id)),
+      allPosts.filter((p) => p.day === sel).length === 0 && /* @__PURE__ */ jsx("div", { style: { color: "var(--text-3)", fontSize: 13 }, children: "No posts scheduled for this day" })
+    ] })
+  ] });
+}
+function ComposerView({ campaigns, posts, setPosts, user, lang }) {
+  const [caption, setCaption] = useState("");
+  const [title, setTitle] = useState("");
+  const [ch, setCh] = useState("instagram");
+  const [selCamp, setSelCamp] = useState(campaigns[0]?.name || "");
+  const [showAI, setShowAI] = useState(false);
+  const [channelUrls, setChannelUrls] = useState({});
+  const l = (k) => t(lang, k);
+  const short = caption.length > 80 ? caption.slice(0, 80) + "..." : caption;
+  const adapt = {
+    instagram: caption ? caption + "\n\n\u{1F525} Link in bio!\n\n#Marketing #Growth" : "Your Instagram caption...",
+    facebook: caption ? caption + "\n\n\u{1F449} Learn more: [link]" : "Your Facebook post...",
+    linkedin: caption ? "We're excited to share:\n\n" + caption : "Your LinkedIn post...",
+    tiktok: caption ? "POV: " + short + " \u{1F92F} #fyp" : "Your TikTok caption...",
+    x: caption ? caption.length > 240 ? caption.slice(0, 240) + "..." : caption : "Your X post...",
+    threads: caption ? short + " \u{1F440}" : "Your Threads post...",
+    pinterest: caption ? (title || short) + " | Learn More" : "Your Pin title...",
+    youtube: caption ? caption.slice(0, 100) + " #shorts" : "Your Shorts desc...",
+    google: caption ? caption + "\n\nVisit us!" : "Your Google post..."
+  };
+  const savePost = async (status) => {
+    if (!title)
+      return;
+    const channelsArr = Object.keys(channelUrls).length > 0 ? Object.keys(channelUrls) : [ch];
+    if (window.__supabase && user) {
+      const camp = campaigns.find((c) => c.name === selCamp);
+      const payload = {
+        user_id: user.id,
+        campaign_id: camp?.id || null,
+        title,
+        caption,
+        channels: channelsArr,
+        channel_urls: channelUrls,
+        status
+      };
+      const { data } = await window.__supabase.from("posts").insert(payload).select().single();
+      if (data)
+        setPosts((prev) => [...prev, { id: data.id, title, caption, campaign: selCamp, channels: channelsArr, day: 25, time: "10:00 AM", status, channelUrls }]);
+    } else {
+      setPosts((prev) => [...prev, { id: Date.now(), title, caption, campaign: selCamp, channels: channelsArr, day: 25, time: "10:00 AM", status, channelUrls }]);
+    }
+    setTitle("");
+    setCaption("");
+    setChannelUrls({});
+  };
+  return /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "1fr 380px", gap: 16, height: "calc(100vh - 180px)" }, children: [
+    /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 14, overflow: "auto" }, children: [
+      /* @__PURE__ */ jsxs("div", { style: card, children: [
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }, children: [
+          /* @__PURE__ */ jsx("input", { value: title, onChange: (e) => setTitle(e.target.value), placeholder: "Post title...", style: { fontSize: 15, fontWeight: 700, border: "none", background: "transparent", outline: "none", flex: 1, fontFamily: "inherit" } }),
+          /* @__PURE__ */ jsx("select", { value: selCamp, onChange: (e) => setSelCamp(e.target.value), style: { background: "rgba(0,0,0,0.04)", border: "1px solid var(--border)", borderRadius: 6, color: "var(--text-2)", fontSize: 12, padding: "4px 10px" }, children: campaigns.map((c) => /* @__PURE__ */ jsx("option", { value: c.name, children: c.name }, c.id)) })
+        ] }),
+        /* @__PURE__ */ jsx("textarea", { value: caption, onChange: (e) => setCaption(e.target.value), placeholder: "Write your master caption...", style: { ...inp, minHeight: 120, lineHeight: 1.6, resize: "vertical" } }),
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }, children: [
+          /* @__PURE__ */ jsxs("span", { style: { fontSize: 11, color: "var(--text-3)" }, children: [
+            caption.length,
+            " chars"
+          ] }),
+          /* @__PURE__ */ jsxs("button", { onClick: () => setShowAI(!showAI), style: { display: "flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 6, background: "rgba(79,70,229,0.1)", border: "1px solid rgba(79,70,229,0.25)", color: "#4F46E5", fontSize: 12, fontWeight: 600, cursor: "pointer" }, children: [
+            /* @__PURE__ */ jsx(I.Star, {}),
+            " AI Assist"
+          ] })
+        ] })
+      ] }),
+      showAI && /* @__PURE__ */ jsxs("div", { style: card, children: [
+        /* @__PURE__ */ jsx("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 12 }, children: "AI Content Assistant" }),
+        /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }, children: ["Generate hooks", "Suggest hashtags", "Write CTA", "Video script", "Tone: casual", "Tone: professional", "Shorten for X", "Expand for LinkedIn"].map((a) => /* @__PURE__ */ jsx("button", { style: { padding: "8px 12px", borderRadius: 8, fontSize: 12, background: "#F8FAFC", border: "1px solid var(--border)", color: "var(--text-2)", cursor: "pointer", textAlign: "left" }, children: a }, a)) })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { style: card, children: [
+        /* @__PURE__ */ jsx("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 12 }, children: "Channel Versions & URLs" }),
+        CHANNELS.map((c) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }, children: [
+          /* @__PURE__ */ jsxs("button", { onClick: () => setCh(c.id), style: { display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 8, background: ch === c.id ? c.color + "20" : "rgba(0,0,0,0.02)", border: ch === c.id ? `1px solid ${c.color}44` : "1px solid var(--border)", color: ch === c.id ? c.color : "var(--text-3)", fontSize: 12, fontWeight: 600, cursor: "pointer", flexShrink: 0, minWidth: 120 }, children: [
+            c.icon,
+            " ",
+            c.name
+          ] }),
+          /* @__PURE__ */ jsx("input", { value: channelUrls[c.id] || "", onChange: (e) => setChannelUrls({ ...channelUrls, [c.id]: e.target.value }), placeholder: `Profile URL (optional)`, style: { ...inp, flex: 1 } })
+        ] }, c.id))
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxs("div", { style: { ...card, display: "flex", flexDirection: "column", overflow: "auto" }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }, children: [
+        /* @__PURE__ */ jsx(ChDot, { id: ch, size: 28 }),
+        /* @__PURE__ */ jsxs("div", { style: { fontSize: 14, fontWeight: 700 }, children: [
+          CHANNELS.find((c) => c.id === ch)?.name,
+          " Preview"
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { style: { background: "#000", borderRadius: 20, padding: 16, flex: 1, display: "flex", flexDirection: "column", border: "2px solid rgba(255,255,255,0.1)" }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, paddingBottom: 12, marginBottom: 14, borderBottom: "1px solid rgba(255,255,255,0.08)" }, children: [
+          /* @__PURE__ */ jsx("div", { style: { width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg, #4F46E5, #818CF8)" } }),
+          /* @__PURE__ */ jsx("div", { children: /* @__PURE__ */ jsx("div", { style: { fontSize: 12, fontWeight: 700, color: "#fff" }, children: user.company || "yourbrand" }) })
+        ] }),
+        /* @__PURE__ */ jsx("div", { style: { width: "100%", height: 180, borderRadius: 10, marginBottom: 14, background: caption ? "linear-gradient(135deg, #4F46E5, #10B981)" : "linear-gradient(135deg, #94A3B8, #64748B)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: title ? 24 : 16, fontWeight: 800, color: "#fff", textAlign: "center", padding: 20 }, children: title ? title.toUpperCase() : "YOUR VISUAL PREVIEW" }),
+        /* @__PURE__ */ jsx("div", { style: { fontSize: 12, color: "rgba(255,255,255,0.85)", lineHeight: 1.6, whiteSpace: "pre-wrap", flex: 1 }, children: adapt[ch] })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { style: { marginTop: 14, display: "flex", justifyContent: "flex-end", gap: 8 }, children: [
+        /* @__PURE__ */ jsx("button", { onClick: () => savePost("draft"), style: btn2, children: l("saveDraft") }),
+        /* @__PURE__ */ jsx("button", { onClick: () => savePost("scheduled"), disabled: !title, style: { ...btn1, opacity: title ? 1 : 0.5 }, children: l("schedule") })
+      ] })
+    ] })
+  ] });
+}
+function CaptureView({ go, lang }) {
+  const [pages, setPages] = useState([
+    { id: 1, name: "Summer Sale Landing", campaign: "Summer Sale 2026", status: "live", views: 1842, conversions: 214, rate: "11.6%", headline: "Get 40% Off \u2014 Summer Sale Ends Soon!", sub: "Join 2,000+ businesses already saving.", cta: "Claim My Discount \u2192" },
+    { id: 2, name: "Free Brand Audit", campaign: "Brand Awareness Q2", status: "live", views: 936, conversions: 127, rate: "13.6%", headline: "Free Brand Audit", sub: "See how your social strategy compares.", cta: "Get My Audit \u2192" }
+  ]);
+  const [editing, setEditing] = useState(null);
+  if (editing) {
+    const isNew = !editing.id;
+    const [form, setForm] = useState(editing);
+    const save = () => {
+      if (isNew) {
+        setPages((p) => [...p, { ...form, id: Date.now(), views: 0, conversions: 0, rate: "\u2014", status: "draft" }]);
+      } else {
+        setPages((p) => p.map((pg) => pg.id === form.id ? form : pg));
+      }
+      setEditing(null);
+    };
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12 }, children: [
+        /* @__PURE__ */ jsx("button", { onClick: () => setEditing(null), style: btn2, children: "\u2190 Back" }),
+        /* @__PURE__ */ jsx("h2", { style: { fontSize: 18, fontWeight: 700 }, children: "Capture Page Builder" })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "1fr 400px", gap: 16 }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+          /* @__PURE__ */ jsxs("div", { style: card, children: [
+            /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "Page Name" }),
+            /* @__PURE__ */ jsx("input", { value: form.name, onChange: (e) => setForm({ ...form, name: e.target.value }), style: inp })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { style: card, children: [
+            /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "Headline" }),
+            /* @__PURE__ */ jsx("input", { value: form.headline || "", onChange: (e) => setForm({ ...form, headline: e.target.value }), style: { ...inp, fontSize: 14, fontWeight: 600 } })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { style: card, children: [
+            /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "Subheadline" }),
+            /* @__PURE__ */ jsx("textarea", { value: form.sub || "", onChange: (e) => setForm({ ...form, sub: e.target.value }), style: { ...inp, minHeight: 60, resize: "vertical" } })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { style: card, children: [
+            /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "CTA Button Text" }),
+            /* @__PURE__ */ jsx("input", { value: form.cta || "", onChange: (e) => setForm({ ...form, cta: e.target.value }), style: inp })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { style: card, children: [
+            /* @__PURE__ */ jsx("label", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-2)", display: "block", marginBottom: 6 }, children: "Campaign" }),
+            /* @__PURE__ */ jsx("input", { value: form.campaign || "", onChange: (e) => setForm({ ...form, campaign: e.target.value }), style: inp })
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { style: { ...card, display: "flex", flexDirection: "column" }, children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 12, fontWeight: 600, color: "var(--text-3)", textTransform: "uppercase", marginBottom: 14 }, children: "Live Preview" }),
+          /* @__PURE__ */ jsxs("div", { style: { flex: 1, borderRadius: 16, background: "linear-gradient(160deg, #F1F5F9, #EEF2FF)", border: "1px solid rgba(0,0,0,0.06)", display: "flex", flexDirection: "column", alignItems: "center", padding: "40px 28px", textAlign: "center" }, children: [
+            /* @__PURE__ */ jsx("div", { style: { width: 60, height: 60, borderRadius: 14, background: "linear-gradient(135deg, #4F46E5, #10B981)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, fontWeight: 800, color: "#fff", marginBottom: 20 }, children: "S" }),
+            /* @__PURE__ */ jsx("h2", { style: { fontSize: 20, fontWeight: 800, color: "#1E293B", lineHeight: 1.3, marginBottom: 10 }, children: form.headline || "Your Headline" }),
+            /* @__PURE__ */ jsx("p", { style: { fontSize: 13, color: "#64748B", lineHeight: 1.6, marginBottom: 24 }, children: form.sub || "Subheadline text" }),
+            /* @__PURE__ */ jsxs("div", { style: { width: "100%", maxWidth: 280, display: "flex", flexDirection: "column", gap: 10 }, children: [
+              /* @__PURE__ */ jsx("input", { readOnly: true, value: "Full Name", style: { padding: "12px 14px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.1)", background: "#fff", fontSize: 13, color: "#94A3B8" } }),
+              /* @__PURE__ */ jsx("input", { readOnly: true, value: "Email", style: { padding: "12px 14px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.1)", background: "#fff", fontSize: 13, color: "#94A3B8" } }),
+              /* @__PURE__ */ jsx("button", { style: { padding: "14px 0", borderRadius: 10, border: "none", background: "linear-gradient(135deg, #4F46E5, #10B981)", color: "#fff", fontSize: 14, fontWeight: 700 }, children: form.cta || "Submit" })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 8, marginTop: 14 }, children: [
+            /* @__PURE__ */ jsx("button", { onClick: save, style: { flex: 1, ...btn1 }, children: isNew ? "Create Page" : "Save Changes" }),
+            /* @__PURE__ */ jsx("button", { onClick: () => setEditing(null), style: { flex: 1, ...btn2 }, children: "Cancel" })
+          ] })
+        ] })
+      ] })
+    ] });
+  }
+  return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+    /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between" }, children: [
+      /* @__PURE__ */ jsx("h2", { style: { fontSize: 18, fontWeight: 700 }, children: t(lang, "capture") }),
+      /* @__PURE__ */ jsx("button", { onClick: () => setEditing({ name: "", headline: "", sub: "", cta: "", campaign: "" }), style: { ...btn1, display: "flex", alignItems: "center", gap: 6 }, children: "+ New Page" })
+    ] }),
+    /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }, children: pages.map((p) => /* @__PURE__ */ jsxs("div", { style: card, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", marginBottom: 10 }, children: [
+        /* @__PURE__ */ jsx("h3", { style: { fontSize: 15, fontWeight: 700 }, children: p.name }),
+        /* @__PURE__ */ jsx("span", { style: { padding: "2px 10px", borderRadius: 99, fontSize: 11, fontWeight: 600, textTransform: "uppercase", background: (p.status === "live" ? "#10B981" : "#6B7280") + "18", color: p.status === "live" ? "#10B981" : "#6B7280" }, children: p.status })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 14 }, children: [
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 18, fontWeight: 700 }, children: p.views }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 10, color: "var(--text-3)" }, children: "Views" })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 18, fontWeight: 700, color: "#10B981" }, children: p.conversions }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 10, color: "var(--text-3)" }, children: "Leads" })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 18, fontWeight: 700, color: "#4F46E5" }, children: p.rate }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 10, color: "var(--text-3)" }, children: "Rate" })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 8 }, children: [
+        /* @__PURE__ */ jsx("button", { onClick: () => setEditing(p), style: { flex: 1, padding: "8px 0", borderRadius: 6, background: "rgba(79,70,229,0.12)", color: "#4F46E5", border: "1px solid rgba(79,70,229,0.25)", fontSize: 12, fontWeight: 600, cursor: "pointer" }, children: "Edit Page" }),
+        /* @__PURE__ */ jsx("button", { onClick: () => go("inbox"), style: { flex: 1, padding: "8px 0", borderRadius: 6, background: "rgba(16,185,129,0.12)", color: "#10B981", border: "1px solid rgba(16,185,129,0.25)", fontSize: 12, fontWeight: 600, cursor: "pointer" }, children: "View Leads" })
+      ] })
+    ] }, p.id)) })
+  ] });
+}
+function AnalyticsView() {
+  const AD = { totalReach: "284.5K", totalEngagement: "18.7K", totalFollowers: "45.2K", postsPublished: 67, cp: [{ ch: "Instagram", r: 98e3, g: 4.2 }, { ch: "TikTok", r: 72e3, g: 8.7 }, { ch: "LinkedIn", r: 45e3, g: 2.1 }, { ch: "Facebook", r: 38e3, g: 1.3 }, { ch: "X", r: 22e3, g: 0.8 }, { ch: "YouTube", r: 9500, g: 12.5 }] };
+  const maxR = Math.max(...AD.cp.map((c) => c.r));
+  return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+    /* @__PURE__ */ jsx("h2", { style: { fontSize: 18, fontWeight: 700 }, children: "Analytics" }),
+    /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14 }, children: [
+      /* @__PURE__ */ jsx(Stat, { label: "Total Reach", value: AD.totalReach, accent: "#4F46E5" }),
+      /* @__PURE__ */ jsx(Stat, { label: "Engagement", value: AD.totalEngagement, accent: "#10B981" }),
+      /* @__PURE__ */ jsx(Stat, { label: "Followers", value: AD.totalFollowers, accent: "#3B82F6" }),
+      /* @__PURE__ */ jsx(Stat, { label: "Published", value: String(AD.postsPublished), accent: "#3B82F6" })
+    ] }),
+    /* @__PURE__ */ jsxs("div", { style: card, children: [
+      /* @__PURE__ */ jsx("h3", { style: { fontSize: 14, fontWeight: 700, marginBottom: 16 }, children: "Channel Performance" }),
+      AD.cp.map((c, i) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 14, marginBottom: 12 }, children: [
+        /* @__PURE__ */ jsx("span", { style: { fontSize: 13, fontWeight: 600, width: 80 }, children: c.ch }),
+        /* @__PURE__ */ jsx("div", { style: { flex: 1, height: 8, borderRadius: 99, background: "rgba(0,0,0,0.04)" }, children: /* @__PURE__ */ jsx("div", { style: { width: `${c.r / maxR * 100}%`, height: "100%", borderRadius: 99, background: "linear-gradient(90deg, #4F46E5, #10B981)" } }) }),
+        /* @__PURE__ */ jsxs("span", { style: { fontSize: 12, color: "var(--text-2)", width: 50, textAlign: "right" }, children: [
+          (c.r / 1e3).toFixed(0),
+          "K"
+        ] }),
+        /* @__PURE__ */ jsxs("span", { style: { fontSize: 12, color: "#10B981", width: 50, textAlign: "right", fontWeight: 600 }, children: [
+          "+",
+          c.g,
+          "%"
+        ] })
+      ] }, i))
+    ] })
+  ] });
+}
+function InboxView({ go }) {
+  const [sel, setSel] = useState(null);
+  const [leads, setLeads] = useState(INBOX_LEADS);
+  const unread = leads.filter((l) => !l.read).length;
+  return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+    /* @__PURE__ */ jsx("div", { style: { display: "flex", justifyContent: "space-between" }, children: /* @__PURE__ */ jsxs("div", { children: [
+      /* @__PURE__ */ jsx("h2", { style: { fontSize: 18, fontWeight: 700 }, children: "Inbox" }),
+      /* @__PURE__ */ jsxs("p", { style: { fontSize: 12, color: "var(--text-3)", marginTop: 4 }, children: [
+        leads.length,
+        " leads \xB7 ",
+        unread,
+        " unread"
+      ] })
+    ] }) }),
+    /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: sel ? "1fr 1fr" : "1fr", gap: 14 }, children: [
+      /* @__PURE__ */ jsx("div", { style: { ...card, padding: 0, overflow: "hidden" }, children: leads.map((l, i) => /* @__PURE__ */ jsxs("div", { onClick: () => {
+        setSel(l);
+        setLeads((p) => p.map((x) => x.id === l.id ? { ...x, read: true } : x));
+      }, style: { display: "flex", alignItems: "flex-start", gap: 12, padding: "16px 20px", borderBottom: i < leads.length - 1 ? "1px solid var(--border)" : "none", cursor: "pointer", background: sel?.id === l.id ? "rgba(79,70,229,0.04)" : "transparent" }, children: [
+        !l.read ? /* @__PURE__ */ jsx("div", { style: { width: 8, height: 8, borderRadius: "50%", background: "#4F46E5", marginTop: 6, flexShrink: 0 } }) : /* @__PURE__ */ jsx("div", { style: { width: 8, flexShrink: 0 } }),
+        /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", marginBottom: 4 }, children: [
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 13, fontWeight: l.read ? 500 : 700 }, children: l.name }),
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 10, color: "var(--text-3)" }, children: l.date })
+          ] }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 11, color: "var(--text-3)", marginBottom: 4 }, children: l.source }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 12, color: "var(--text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: l.message })
+        ] }),
+        /* @__PURE__ */ jsx(ChDot, { id: l.channel, size: 22 })
+      ] }, l.id)) }),
+      sel && /* @__PURE__ */ jsxs("div", { style: card, children: [
+        /* @__PURE__ */ jsx("h3", { style: { fontSize: 18, fontWeight: 700, marginBottom: 4 }, children: sel.name }),
+        /* @__PURE__ */ jsx("div", { style: { fontSize: 13, color: "#4F46E5", marginBottom: 20 }, children: sel.email }),
+        /* @__PURE__ */ jsx("div", { style: { padding: 16, borderRadius: 10, background: "rgba(0,0,0,0.02)", border: "1px solid var(--border)", fontSize: 13, lineHeight: 1.6, marginBottom: 20 }, children: sel.message }),
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 8 }, children: [
+          /* @__PURE__ */ jsx("button", { style: { flex: 1, ...btn1 }, children: "Reply" }),
+          /* @__PURE__ */ jsx("button", { onClick: () => go("crm"), style: { flex: 1, ...btn2 }, children: "Add to CRM" })
+        ] })
+      ] })
+    ] })
+  ] });
+}
+function CRMView({ go }) {
+  const [sel, setSel] = useState(null);
+  const stages = CRM_PIPELINE.filter((s) => s.id !== "lost");
+  const sc = (s) => s >= 80 ? "#10B981" : s >= 50 ? "#F59E0B" : "#94A3B8";
+  if (sel) {
+    const stg = CRM_PIPELINE.find((s) => s.id === sel.stage);
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+      /* @__PURE__ */ jsx("button", { onClick: () => setSel(null), style: btn2, children: "\u2190 Back to CRM" }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "340px 1fr", gap: 16 }, children: [
+        /* @__PURE__ */ jsxs("div", { style: card, children: [
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }, children: [
+            /* @__PURE__ */ jsx("div", { style: { width: 52, height: 52, borderRadius: 14, background: stg.color + "22", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 700, color: stg.color }, children: sel.avatar }),
+            /* @__PURE__ */ jsxs("div", { style: { flex: 1 }, children: [
+              /* @__PURE__ */ jsx("div", { style: { fontSize: 18, fontWeight: 700 }, children: sel.name }),
+              /* @__PURE__ */ jsx("div", { style: { fontSize: 13, color: "var(--text-2)" }, children: sel.company })
+            ] }),
+            /* @__PURE__ */ jsx("div", { style: { fontSize: 22, fontWeight: 800, color: sc(sel.score) }, children: sel.score })
+          ] }),
+          [["Email", sel.email], ["Value", sel.value], ["Stage", stg.label], ["Source", sel.source], ["Campaign", sel.campaign]].map(([l, v], i) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", paddingBottom: 8, borderBottom: "1px solid var(--border)", marginBottom: 8 }, children: [
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 11, color: "var(--text-3)" }, children: l }),
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 13, fontWeight: 500 }, children: v })
+          ] }, i))
+        ] }),
+        /* @__PURE__ */ jsxs("div", { style: card, children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 16 }, children: "Activity" }),
+          sel.activities.map((a, i) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 12, marginBottom: 16 }, children: [
+            /* @__PURE__ */ jsx("div", { style: { width: 28, height: 28, borderRadius: "50%", background: "var(--card)", border: "2px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, flexShrink: 0 }, children: { email: "\u2709\uFE0F", call: "\u{1F4DE}", form: "\u{1F4CB}", deal: "\u{1F389}", note: "\u{1F4DD}" }[a.type] }),
+            /* @__PURE__ */ jsxs("div", { children: [
+              /* @__PURE__ */ jsx("div", { style: { fontSize: 13, fontWeight: 500 }, children: a.text }),
+              /* @__PURE__ */ jsx("div", { style: { fontSize: 11, color: "var(--text-3)", marginTop: 2 }, children: a.date })
+            ] })
+          ] }, i))
+        ] })
+      ] })
+    ] });
+  }
+  return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+    /* @__PURE__ */ jsx("h2", { style: { fontSize: 18, fontWeight: 700 }, children: "CRM" }),
+    /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: `repeat(${stages.length}, 1fr)`, gap: 12 }, children: stages.map((stage) => {
+      const contacts = CRM_CONTACTS.filter((c) => c.stage === stage.id);
+      return /* @__PURE__ */ jsxs("div", { children: [
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", ...card, marginBottom: 10 }, children: [
+          /* @__PURE__ */ jsx("div", { style: { width: 8, height: 8, borderRadius: "50%", background: stage.color } }),
+          /* @__PURE__ */ jsx("span", { style: { fontSize: 12, fontWeight: 700 }, children: stage.label }),
+          /* @__PURE__ */ jsx("span", { style: { fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 99, background: stage.color + "15", color: stage.color }, children: contacts.length })
+        ] }),
+        contacts.map((c) => /* @__PURE__ */ jsxs("div", { onClick: () => setSel(c), style: { ...card, padding: 14, cursor: "pointer", marginBottom: 8 }, children: [
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }, children: [
+            /* @__PURE__ */ jsx("div", { style: { width: 30, height: 30, borderRadius: 8, background: stage.color + "15", color: stage.color, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700 }, children: c.avatar }),
+            /* @__PURE__ */ jsxs("div", { children: [
+              /* @__PURE__ */ jsx("div", { style: { fontSize: 13, fontWeight: 600 }, children: c.name }),
+              /* @__PURE__ */ jsx("div", { style: { fontSize: 11, color: "var(--text-3)" }, children: c.company })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 15, fontWeight: 700 }, children: c.value })
+        ] }, c.id))
+      ] }, stage.id);
+    }) })
+  ] });
+}
+function PaymentsView() {
+  const [showPricing, setShowPricing] = useState(false);
+  const totalRev = PAYMENT_TRANSACTIONS.filter((t2) => t2.status === "completed").reduce((a, x) => a + parseFloat(x.amount.replace(/[$,]/g, "")), 0);
+  const sBadge = (s) => {
+    const m = { completed: ["#10B981", "Paid"], pending: ["#F59E0B", "Pending"], overdue: ["#EF4444", "Overdue"] };
+    const [c, l] = m[s] || ["#94A3B8", "\u2014"];
+    return /* @__PURE__ */ jsx("span", { style: { padding: "2px 10px", borderRadius: 99, fontSize: 11, fontWeight: 600, background: c + "15", color: c }, children: l });
+  };
+  return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+    /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between" }, children: [
+      /* @__PURE__ */ jsx("h2", { style: { fontSize: 18, fontWeight: 700 }, children: "Payments" }),
+      /* @__PURE__ */ jsx("button", { onClick: () => setShowPricing(true), style: btn1, children: "+ Payment Link" })
+    ] }),
+    /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }, children: [
+      /* @__PURE__ */ jsx(Stat, { label: "Revenue", value: `$${totalRev.toLocaleString()}`, accent: "#10B981" }),
+      /* @__PURE__ */ jsx(Stat, { label: "Active Subs", value: String(PAYMENT_PLANS.reduce((a, p) => a + p.active, 0)), accent: "#4F46E5" }),
+      /* @__PURE__ */ jsx(Stat, { label: "Plans", value: String(PAYMENT_PLANS.length), accent: "#3B82F6" })
+    ] }),
+    /* @__PURE__ */ jsxs("div", { style: { ...card, padding: 0, overflow: "hidden" }, children: [
+      /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "1.5fr 1fr 0.8fr 0.8fr 0.8fr", padding: "12px 20px", borderBottom: "1px solid var(--border)" }, children: ["Contact", "Type", "Amount", "Status", "Date"].map((h) => /* @__PURE__ */ jsx("span", { style: { fontSize: 10, fontWeight: 600, color: "var(--text-3)", textTransform: "uppercase" }, children: h }, h)) }),
+      PAYMENT_TRANSACTIONS.map((tx, i) => /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "1.5fr 1fr 0.8fr 0.8fr 0.8fr", padding: "14px 20px", borderBottom: i < PAYMENT_TRANSACTIONS.length - 1 ? "1px solid var(--border)" : "none" }, children: [
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 13, fontWeight: 600 }, children: tx.contact }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 11, color: "var(--text-3)" }, children: tx.company })
+        ] }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: 12, display: "flex", alignItems: "center" }, children: tx.type }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center" }, children: tx.amount }),
+        /* @__PURE__ */ jsx("div", { style: { display: "flex", alignItems: "center" }, children: sBadge(tx.status) }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: 11, color: "var(--text-3)", display: "flex", alignItems: "center" }, children: tx.date })
+      ] }, tx.id))
+    ] }),
+    showPricing && /* @__PURE__ */ jsx(PricingModal, { onClose: () => setShowPricing(false), onSelect: () => setShowPricing(false) })
+  ] });
+}
+function SettingsView({ user, lang, setLang }) {
+  return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 16 }, children: [
+    /* @__PURE__ */ jsx("h2", { style: { fontSize: 18, fontWeight: 700 }, children: "Settings" }),
+    /* @__PURE__ */ jsxs("div", { style: card, children: [
+      /* @__PURE__ */ jsx("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 14 }, children: "Language" }),
+      /* @__PURE__ */ jsx("select", { value: lang, onChange: (e) => setLang(e.target.value), style: inp, children: LANGS.map((l) => /* @__PURE__ */ jsx("option", { value: l.code, children: l.name }, l.code)) })
+    ] }),
+    /* @__PURE__ */ jsxs("div", { style: card, children: [
+      /* @__PURE__ */ jsx("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 14 }, children: "Account" }),
+      [["Name", user.name], ["Email", user.email], ["Company", user.company || "\u2014"], ["Account Type", user.accountType], ["Country", user.country], ["Plan", user.plan === "trial" ? "Free Trial" : user.plan]].map(([l, v], i) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", paddingBottom: 10, borderBottom: "1px solid var(--border)", marginBottom: 10 }, children: [
+        /* @__PURE__ */ jsx("span", { style: { fontSize: 12, color: "var(--text-3)" }, children: l }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: 13, fontWeight: 600 }, children: v })
+      ] }, i))
+    ] })
+  ] });
+}
+function SocialCommandCenter() {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!supabase) {
+      window.location.href = "website.html";
+      return;
+    }
+    let mounted = true;
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        window.location.href = "demo.html";
+        return;
+      }
+      const { data: profile } = await supabase.from("profiles").select("*").eq("id", session.user.id).single();
+      if (mounted) {
+        const u = profile || {};
+        setUser({
+          id: session.user.id,
+          email: session.user.email,
+          name: u.name || session.user.email.split("@")[0],
+          company: u.company || "",
+          accountType: u.account_type || "business",
+          country: u.country || "",
+          plan: u.plan || "trial",
+          trialStart: u.trial_start ? new Date(u.trial_start).getTime() : Date.now()
+        });
+        setLoading(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  const [lang, setLang] = useState("en");
+  const [view, setView] = useState("dashboard");
+  const [collapsed, setCollapsed] = useState(false);
+  const [showPricing, setShowPricing] = useState(false);
+  const [campaigns, setCampaigns] = useState([]);
+  const [posts, setPosts] = useState([]);
+  useEffect(() => {
+    if (!user || !supabase)
+      return;
+    (async () => {
+      const { data: dbCamps } = await supabase.from("campaigns").select("*").eq("user_id", user.id);
+      const { data: dbPosts } = await supabase.from("posts").select("*").eq("user_id", user.id);
+      if (dbCamps)
+        setCampaigns(dbCamps.map((c) => ({
+          id: c.id,
+          name: c.name,
+          goal: c.goal || "",
+          pillar: c.pillar || "Promotional",
+          owner: c.owner || user.name,
+          due: c.due_date || "",
+          status: c.status || "draft",
+          channels: c.channels || [],
+          channelUrls: c.channel_urls || {},
+          progress: c.progress || 0,
+          posts: 0,
+          scheduled: 0
+        })));
+      if (dbPosts)
+        setPosts(dbPosts.map((p) => ({
+          id: p.id,
+          title: p.title,
+          caption: p.caption || "",
+          campaign: p.campaign_id,
+          channels: p.channels || [],
+          channelUrls: p.channel_urls || {},
+          day: p.scheduled_for ? new Date(p.scheduled_for).getDate() : 25,
+          time: "10:00 AM",
+          status: p.status || "draft"
+        })));
+    })();
+  }, [user]);
+  const l = (k) => t(lang, k);
+  if (loading || !user)
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: "#0f172a", color: "#fff", fontFamily: "DM Sans, sans-serif" }, children: [
+      /* @__PURE__ */ jsx("div", { style: { width: 40, height: 40, border: "3px solid rgba(255,255,255,0.1)", borderTopColor: "#4F46E5", borderRadius: "50%", animation: "spin 0.8s linear infinite", marginRight: 16 } }),
+      /* @__PURE__ */ jsx("span", { children: "Loading..." }),
+      /* @__PURE__ */ jsx("style", { children: "@keyframes spin { to { transform: rotate(360deg); } }" })
+    ] });
+  const displayCampaigns = campaigns.map((c) => ({ ...c, owner: c.owner || user.name }));
+  const nav = [
+    { id: "dashboard", label: l("dashboard"), icon: I.Dash },
+    { id: "campaigns", label: l("campaigns"), icon: I.Camp },
+    { id: "calendar", label: l("calendar"), icon: I.Cal },
+    { id: "create", label: l("create"), icon: I.Plus, hl: true },
+    { id: "assets", label: l("assets"), icon: I.Img },
+    { id: "capture", label: l("capture"), icon: I.Cap },
+    { id: "analytics", label: l("analytics"), icon: I.Chart },
+    { id: "inbox", label: l("inbox"), icon: I.Mail, badge: INBOX_LEADS.filter((l2) => !l2.read).length },
+    { id: "crm", label: l("crm"), icon: I.CRM },
+    { id: "payments", label: l("payments"), icon: I.Pay },
+    { id: "settings", label: l("settings"), icon: I.Gear }
+  ];
+  const renderView = () => {
+    switch (view) {
+      case "dashboard":
+        return /* @__PURE__ */ jsx(DashboardView, { go: setView });
+      case "campaigns":
+        return /* @__PURE__ */ jsx(CampaignsView, { campaigns: displayCampaigns, setCampaigns, user, posts, setPosts, go: setView, lang });
+      case "calendar":
+        return /* @__PURE__ */ jsx(CalendarView, { posts, campaigns: displayCampaigns, lang });
+      case "create":
+        return /* @__PURE__ */ jsx(ComposerView, { campaigns: displayCampaigns, posts, setPosts, user, lang });
+      case "capture":
+        return /* @__PURE__ */ jsx(CaptureView, { go: setView, lang });
+      case "analytics":
+        return /* @__PURE__ */ jsx(AnalyticsView, {});
+      case "inbox":
+        return /* @__PURE__ */ jsx(InboxView, { go: setView });
+      case "crm":
+        return /* @__PURE__ */ jsx(CRMView, { go: setView });
+      case "payments":
+        return /* @__PURE__ */ jsx(PaymentsView, {});
+      case "settings":
+        return /* @__PURE__ */ jsx(SettingsView, { user, lang, setLang });
+      default:
+        return null;
+    }
+  };
+  return /* @__PURE__ */ jsxs("div", { style: { "--bg": "#F8FAFC", "--card": "#FFFFFF", "--border": "rgba(100,116,139,0.12)", "--text-1": "#1E293B", "--text-2": "#64748B", "--text-3": "#94A3B8", fontFamily: "'DM Sans', -apple-system, sans-serif", background: "var(--bg)", color: "var(--text-1)", minHeight: "100vh", display: "flex", overflow: "hidden" }, children: [
+    /* @__PURE__ */ jsx("link", { href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap", rel: "stylesheet" }),
+    /* @__PURE__ */ jsx("style", { children: `*, *::before, *::after { box-sizing: border-box; margin: 0; } input:focus, textarea:focus, select:focus, button:focus-visible { outline: 2px solid #4F46E5; outline-offset: 2px; } ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 3px; } @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }` }),
+    /* @__PURE__ */ jsxs("div", { style: { width: collapsed ? 60 : 200, background: "#fff", borderRight: "1px solid var(--border)", display: "flex", flexDirection: "column", transition: "width 0.3s ease", flexShrink: 0, overflow: "hidden" }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { padding: collapsed ? "20px 12px" : "20px 18px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }, onClick: () => setCollapsed(!collapsed), children: [
+        /* @__PURE__ */ jsx("div", { style: { width: 32, height: 32, borderRadius: 8, background: "linear-gradient(135deg, #4F46E5, #10B981)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 800, color: "#fff", flexShrink: 0 }, children: "S" }),
+        !collapsed && /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 14, fontWeight: 800, whiteSpace: "nowrap" }, children: "SocialHQ" }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 10, color: "var(--text-3)", whiteSpace: "nowrap" }, children: "Command Center" })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsx("nav", { style: { padding: "12px 8px", flex: 1, display: "flex", flexDirection: "column", gap: 2 }, children: nav.map((item) => {
+        const Icon = item.icon;
+        const active = view === item.id;
+        return /* @__PURE__ */ jsxs("button", { onClick: () => setView(item.id), "aria-label": item.label, style: { display: "flex", alignItems: "center", gap: 10, padding: collapsed ? "10px 12px" : "10px 14px", borderRadius: 8, border: "none", background: active ? "rgba(79,70,229,0.12)" : item.hl && !active ? "rgba(79,70,229,0.06)" : "transparent", color: active ? "#4F46E5" : item.hl ? "#818CF8" : "var(--text-3)", fontSize: 13, fontWeight: active ? 700 : 500, cursor: "pointer", width: "100%", position: "relative", transition: "all 0.15s", justifyContent: collapsed ? "center" : "flex-start" }, children: [
+          /* @__PURE__ */ jsx(Icon, {}),
+          !collapsed && /* @__PURE__ */ jsx("span", { style: { whiteSpace: "nowrap" }, children: item.label }),
+          item.badge > 0 && !collapsed && /* @__PURE__ */ jsx("span", { style: { marginLeft: "auto", background: "#EF4444", color: "#fff", fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 99 }, children: item.badge }),
+          active && /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 0, top: "50%", transform: "translateY(-50%)", width: 3, height: 20, borderRadius: 99, background: "#4F46E5" } })
+        ] }, item.id);
+      }) }),
+      !collapsed && /* @__PURE__ */ jsxs("div", { style: { padding: "14px 18px", borderTop: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 10 }, children: [
+        /* @__PURE__ */ jsx("div", { style: { width: 30, height: 30, borderRadius: "50%", background: "linear-gradient(135deg, #10B981, #4F46E5)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: "#fff" }, children: user.name?.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2) || "U" }),
+        /* @__PURE__ */ jsxs("div", { style: { flex: 1 }, children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 12, fontWeight: 600 }, children: user.name }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 10, color: "var(--text-3)" }, children: user.plan === "trial" ? "Free Trial" : user.plan })
+        ] }),
+        /* @__PURE__ */ jsx("button", { onClick: async () => {
+          if (supabase)
+            await supabase.auth.signOut();
+          window.location.href = "website.html";
+        }, title: "Log out", style: { background: "none", border: "none", color: "var(--text-3)", cursor: "pointer", fontSize: 14 }, children: "\u2197" })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }, children: [
+      /* @__PURE__ */ jsx(TrialBanner, { user, onUpgrade: () => setShowPricing(true), lang }),
+      /* @__PURE__ */ jsxs("div", { style: { padding: "14px 24px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff" }, children: [
+        /* @__PURE__ */ jsx("h1", { style: { fontSize: 18, fontWeight: 800, textTransform: "capitalize" }, children: view === "create" ? "Universal Composer" : l(view) }),
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 14 }, children: [
+          /* @__PURE__ */ jsx("select", { value: lang, onChange: (e) => setLang(e.target.value), style: { background: "rgba(0,0,0,0.04)", border: "1px solid var(--border)", borderRadius: 6, padding: "4px 8px", fontSize: 11, color: "var(--text-2)" }, children: LANGS.map((l2) => /* @__PURE__ */ jsx("option", { value: l2.code, children: l2.name }, l2.code)) }),
+          /* @__PURE__ */ jsxs("div", { style: { position: "relative", cursor: "pointer", color: "var(--text-3)" }, children: [
+            /* @__PURE__ */ jsx(I.Bell, {}),
+            /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: -3, right: -3, width: 8, height: 8, borderRadius: "50%", background: "#EF4444" } })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsx("div", { style: { flex: 1, overflow: "auto", padding: 24, background: "linear-gradient(160deg, rgba(79,70,229,0.04) 0%, rgba(16,185,129,0.04) 50%, rgba(79,70,229,0.02) 100%)" }, children: renderView() })
+    ] }),
+    showPricing && /* @__PURE__ */ jsx(PricingModal, { onClose: () => setShowPricing(false), onSelect: (planId) => {
+      const link = STRIPE_LINKS[planId];
+      if (link && !link.includes("PASTE")) {
+        window.location.href = link + "?prefilled_email=" + encodeURIComponent(user.email);
+      } else {
+        alert("Add Stripe Payment Links to config.js");
+      }
+      setShowPricing(false);
+    } })
+  ] });
+}
+
+const root = createRoot(document.getElementById("root"));
+root.render(jsx(SocialCommandCenter, {}));
+  </script>
+</body>
+</html>

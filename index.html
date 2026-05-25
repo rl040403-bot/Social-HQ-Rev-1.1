@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SocialHQ — Social Media Command Center</title>
+  <script>
+    try { if (localStorage.getItem("sb-access-token") || document.cookie.includes("sb-")) { /* will redirect via Supabase below if session valid */ } } catch(e) {}
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', -apple-system, sans-serif; background: linear-gradient(160deg, rgba(79,70,229,0.04) 0%, rgba(16,185,129,0.04) 50%, rgba(79,70,229,0.02) 100%), #F8FAFC; min-height: 100vh; color: #1E293B; -webkit-font-smoothing: antialiased; }
+    .nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 40px; max-width: 1200px; margin: 0 auto; }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-box { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #4F46E5, #10B981); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; }
+    .logo-text { font-size: 18px; font-weight: 800; color: #1E293B; }
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+    .lang-select { background: #fff; border: 1px solid rgba(100,116,139,0.18); border-radius: 8px; color: #475569; padding: 7px 10px; font-size: 12px; font-family: inherit; cursor: pointer; }
+    .btn-outline { padding: 9px 20px; border-radius: 8px; border: 1px solid rgba(100,116,139,0.2); background: #fff; color: #475569; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; font-family: inherit; }
+    .btn-grad { padding: 9px 20px; border-radius: 8px; border: none; background: linear-gradient(135deg, #4F46E5, #10B981); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; font-family: inherit; display: inline-block; box-shadow: 0 2px 8px rgba(79,70,229,0.25); }
+    .hero { padding: 40px 20px 80px; text-align: center; max-width: 800px; margin: 0 auto; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 99px; background: rgba(79,70,229,0.08); border: 1px solid rgba(79,70,229,0.2); margin-bottom: 24px; }
+    .badge-text { font-size: 13px; font-weight: 600; color: #4F46E5; }
+    h1 { font-size: 56px; font-weight: 800; line-height: 1.1; margin-bottom: 20px; color: #0F172A; }
+    .gradient-text { background: linear-gradient(135deg, #4F46E5, #10B981); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .hero p { font-size: 18px; color: #64748B; line-height: 1.6; max-width: 500px; margin: 0 auto 36px; }
+    .btn-cta { padding: 14px 32px; border-radius: 10px; border: none; background: linear-gradient(135deg, #4F46E5, #10B981); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 20px rgba(79,70,229,0.3); text-decoration: none; display: inline-block; font-family: inherit; }
+    .hero-note { font-size: 13px; color: #94A3B8; margin-top: 12px; }
+    .features { max-width: 1100px; margin: 0 auto; padding: 60px 20px; }
+    .features h2 { font-size: 32px; font-weight: 800; text-align: center; margin-bottom: 8px; color: #0F172A; }
+    .features-sub { text-align: center; font-size: 14px; color: #64748B; margin-bottom: 40px; }
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .feature { background: #fff; border: 1px solid rgba(100,116,139,0.12); border-radius: 16px; padding: 28px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .feature-icon { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, rgba(79,70,229,0.12), rgba(16,185,129,0.1)); display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 16px; }
+    .feature h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: #1E293B; }
+    .feature p { font-size: 13px; color: #64748B; line-height: 1.6; }
+    .pricing { max-width: 1100px; margin: 0 auto; padding: 40px 20px 80px; }
+    .pricing h2 { font-size: 32px; font-weight: 800; text-align: center; margin-bottom: 8px; color: #0F172A; }
+    .pricing-sub { text-align: center; font-size: 14px; color: #64748B; margin-bottom: 40px; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .plan { background: #fff; border: 1px solid rgba(100,116,139,0.12); border-radius: 16px; padding: 28px; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .plan.popular { background: linear-gradient(135deg, rgba(79,70,229,0.05), rgba(16,185,129,0.04)); border-color: rgba(79,70,229,0.3); box-shadow: 0 4px 16px rgba(79,70,229,0.1); }
+    .popular-badge { position: absolute; top: -10px; right: 20px; padding: 3px 12px; border-radius: 99px; background: linear-gradient(135deg, #4F46E5, #10B981); font-size: 11px; font-weight: 700; color: #fff; }
+    .plan-name { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: #1E293B; }
+    .plan-price { display: flex; align-items: baseline; gap: 4px; margin-bottom: 20px; }
+    .price-num { font-size: 36px; font-weight: 800; color: #0F172A; }
+    .price-int { font-size: 14px; color: #94A3B8; }
+    .plan-btn { width: 100%; padding: 12px 0; border-radius: 8px; border: 1px solid rgba(79,70,229,0.2); background: rgba(79,70,229,0.06); color: #4F46E5; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 20px; font-family: inherit; text-decoration: none; display: block; text-align: center; }
+    .plan.popular .plan-btn { background: linear-gradient(135deg, #4F46E5, #10B981); color: #fff; border: none; }
+    .plan-feat { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; color: #475569; }
+    .check { color: #10B981; font-weight: 700; }
+    .footer { text-align: center; padding: 30px; border-top: 1px solid rgba(100,116,139,0.12); font-size: 12px; color: #94A3B8; }
+    @media (max-width: 768px) { h1 { font-size: 36px; } .features-grid, .pricing-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="logo">
+      <div class="logo-box">S</div>
+      <span class="logo-text">SocialHQ</span>
+    </div>
+    <div class="nav-right">
+      <select class="lang-select" onchange="changeLang(this.value)">
+        <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option>
+        <option value="de">Deutsch</option><option value="pt">Português</option><option value="zh">中文</option>
+        <option value="ja">日本語</option><option value="ko">한국어</option><option value="ar">العربية</option>
+        <option value="hi">हिन्दी</option><option value="ru">Русский</option><option value="it">Italiano</option>
+      </select>
+      <a href="demo.html?mode=login" class="btn-outline">Log In</a>
+      <a href="demo.html?mode=signup" class="btn-grad">Start Free Trial</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="badge">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1l1.5 4.5L13 7l-4.5 1.5L7 13l-1.5-4.5L1 7l4.5-1.5z" fill="#4F46E5"/></svg>
+      <span class="badge-text">AI-Powered Social Media Command Center</span>
+    </div>
+    <h1>One platform.<br /><span class="gradient-text">Zero friction.</span></h1>
+    <p>Create, schedule, publish, and analyze across 9+ channels. Capture leads. Close deals. All from one dashboard.</p>
+    <a href="demo.html?mode=signup" class="btn-cta">Start Free Trial — 7 Days Free</a>
+    <p class="hero-note">No credit card required · Cancel anytime</p>
+  </section>
+
+  <section class="features">
+    <h2>Everything you need</h2>
+    <p class="features-sub">Replace 5+ tools with one platform</p>
+    <div class="features-grid">
+      <div class="feature"><div class="feature-icon">📱</div><h3>9 Social Channels</h3><p>Instagram, Facebook, LinkedIn, TikTok, X, Threads, Pinterest, YouTube Shorts, Google Business — all in one composer.</p></div>
+      <div class="feature"><div class="feature-icon">📅</div><h3>Smart Calendar</h3><p>Schedule posts across all channels, see your content calendar at a glance, never miss a post.</p></div>
+      <div class="feature"><div class="feature-icon">🎯</div><h3>Capture Pages</h3><p>Built-in landing pages that turn social traffic into qualified leads, with lead routing to your inbox.</p></div>
+      <div class="feature"><div class="feature-icon">📊</div><h3>Analytics</h3><p>Channel performance, engagement trends, and AI-powered recommendations for what to post next.</p></div>
+      <div class="feature"><div class="feature-icon">💼</div><h3>CRM Pipeline</h3><p>Track leads from first touch to closed deal. Full activity timeline and lead scoring built in.</p></div>
+      <div class="feature"><div class="feature-icon">💳</div><h3>Payments</h3><p>Stripe + PayPal integration. Create payment links, subscriptions, and invoices that connect to campaigns.</p></div>
+    </div>
+  </section>
+
+  <section class="pricing">
+    <h2>Simple Pricing</h2>
+    <p class="pricing-sub">Start free, upgrade when you're ready</p>
+    <div class="pricing-grid">
+      <div class="plan">
+        <div class="plan-name">Starter</div>
+        <div class="plan-price"><span class="price-num">$49</span><span class="price-int">/mo</span></div>
+        <a href="demo.html?mode=signup&plan=starter" class="plan-btn">Start Free Trial</a>
+        <div class="plan-feat"><span class="check">✓</span>3 social channels</div>
+        <div class="plan-feat"><span class="check">✓</span>50 posts/month</div>
+        <div class="plan-feat"><span class="check">✓</span>Basic analytics</div>
+        <div class="plan-feat"><span class="check">✓</span>1 capture page</div>
+        <div class="plan-feat"><span class="check">✓</span>Email support</div>
+      </div>
+      <div class="plan popular">
+        <div class="popular-badge">Most Popular</div>
+        <div class="plan-name">Pro</div>
+        <div class="plan-price"><span class="price-num">$149</span><span class="price-int">/mo</span></div>
+        <a href="demo.html?mode=signup&plan=pro" class="plan-btn">Start Free Trial</a>
+        <div class="plan-feat"><span class="check">✓</span>9 social channels</div>
+        <div class="plan-feat"><span class="check">✓</span>Unlimited posts</div>
+        <div class="plan-feat"><span class="check">✓</span>Advanced analytics</div>
+        <div class="plan-feat"><span class="check">✓</span>5 capture pages</div>
+        <div class="plan-feat"><span class="check">✓</span>CRM + Inbox</div>
+        <div class="plan-feat"><span class="check">✓</span>AI content assist</div>
+        <div class="plan-feat"><span class="check">✓</span>Priority support</div>
+      </div>
+      <div class="plan">
+        <div class="plan-name">Business</div>
+        <div class="plan-price"><span class="price-num">$349</span><span class="price-int">/mo</span></div>
+        <a href="demo.html?mode=signup&plan=business" class="plan-btn">Start Free Trial</a>
+        <div class="plan-feat"><span class="check">✓</span>Everything in Pro</div>
+        <div class="plan-feat"><span class="check">✓</span>Unlimited capture pages</div>
+        <div class="plan-feat"><span class="check">✓</span>Team collaboration (5)</div>
+        <div class="plan-feat"><span class="check">✓</span>Custom integrations</div>
+        <div class="plan-feat"><span class="check">✓</span>Payment links</div>
+        <div class="plan-feat"><span class="check">✓</span>Dedicated manager</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">© 2026 SocialHQ. All rights reserved.</footer>
+
+  <script>
+    function changeLang(lang) { try { localStorage.setItem("socialhq_lang", lang); } catch(e) {} }
+    try { var saved = localStorage.getItem("socialhq_lang"); if (saved) document.querySelector(".lang-select").value = saved; } catch(e) {}
+  </script>
+</body>
+</html>
